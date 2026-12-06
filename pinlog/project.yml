@@ -24,6 +24,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Pinlog
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: Pinlog uses Face ID to keep your log private.
@@ -52,6 +54,8 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Pinlog
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
