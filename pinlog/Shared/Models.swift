@@ -326,16 +326,19 @@ extension Color {
 }
 
 enum Palette {
-    static let background = Color(hex: "0F1F17")
-    static let card = Color(hex: "183326")
-    static let cardHigh = Color(hex: "22402F")
-    static let line = Color(hex: "3B5446")
-    static let stroke = Color(hex: "3B5446").opacity(0.7)
-    static let cream = Color(hex: "F6E9D7")
-    static let sub = Color(hex: "B7C2B9")
-    static let accent = Color(hex: "F2836B")
-    static let good = Color(hex: "F6E9D7")
-    static let warn = Color(hex: "E8B04A")
-    static let bad = Color(hex: "D9573B")
+    private static var t: ThemeColors { ThemeStore.current.colors }
+    static var background: Color { Color(hex: t.bg) }
+    static var card: Color { Color(hex: t.card) }
+    static var cardHigh: Color { Color(hex: t.cardHigh) }
+    static var line: Color { Color(hex: t.line) }
+    static var stroke: Color { Color(hex: t.line).opacity(0.7) }
+    static var cream: Color { Color(hex: t.ink) }
+    static var sub: Color { Color(hex: t.sub) }
+    static var accent: Color { Color(hex: t.accent) }
+    static var good: Color { Color(hex: t.ink) }
+    static var warn: Color { Color(hex: t.warn) }
+    static var bad: Color { Color(hex: t.bad) }
+    static var healing: Color { Color(hex: t.healing) }
+    static var track: Color { Color(hex: t.track) }
     static let swatches = ["F2836B", "E8B04A", "F6E9D7", "D9573B", "7FB7C9", "9FC9A0", "C9A0DC", "FF8A5B", "B08D57", "7E8F82"]
 }

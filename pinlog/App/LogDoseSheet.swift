@@ -130,7 +130,7 @@ struct BodyMapView: View {
 
             HStack(spacing: 12) {
                 legend(Palette.cream, "rested")
-                legend(Color(hex: "7E8F82"), "healing")
+                legend(Palette.healing, "healing")
                 legend(Palette.bad, "recent")
                 legend(Palette.accent, "chosen")
             }

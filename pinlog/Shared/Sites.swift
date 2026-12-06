@@ -57,7 +57,7 @@ enum SiteRest {
     var color: Color {
         switch self {
         case .fresh: return Palette.cream
-        case .resting: return Color(hex: "7E8F82")
+        case .resting: return Palette.healing
         case .sore: return Palette.bad
         }
     }

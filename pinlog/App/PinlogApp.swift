@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import AppIntents
+import WidgetKit
 import UserNotifications
 import LocalAuthentication
 
@@ -14,10 +15,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     static func styleChrome() {
-        let cream = UIColor(red: 0xF6 / 255, green: 0xE9 / 255, blue: 0xD7 / 255, alpha: 1)
-        let sub = UIColor(red: 0xB7 / 255, green: 0xC2 / 255, blue: 0xB9 / 255, alpha: 1)
-        let accent = UIColor(red: 0xF2 / 255, green: 0x83 / 255, blue: 0x6B / 255, alpha: 1)
-        let bg = UIColor(red: 0x0F / 255, green: 0x1F / 255, blue: 0x17 / 255, alpha: 1)
+        let t = ThemeStore.current.colors
+        let cream = UIColor(hex: t.ink)
+        let sub = UIColor(hex: t.sub)
+        let accent = UIColor(hex: t.accent)
+        let bg = UIColor(hex: t.bg)
 
         let nav = UINavigationBarAppearance()
         nav.configureWithTransparentBackground()
@@ -35,7 +37,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let tab = UITabBarAppearance()
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = bg
-        tab.shadowColor = UIColor(red: 0x3B / 255, green: 0x54 / 255, blue: 0x46 / 255, alpha: 1)
+        tab.shadowColor = UIColor(hex: t.line)
         if let mono = UIFont(name: "PinlogMono-Regular", size: 10) {
             for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
                 item.normal.titleTextAttributes = [.font: mono, .foregroundColor: sub]
@@ -71,18 +73,25 @@ struct PinlogApp: App {
     @StateObject private var store = TrackerStore()
     @Environment(\.scenePhase) private var scenePhase
     @State private var locked = true
+    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.darkroom.rawValue
 
     var body: some Scene {
         WindowGroup {
             ZStack {
                 RootView()
                     .environmentObject(store)
+                    .id(themeRaw)
                 if store.data.settings.appLock && locked {
                     LockView { locked = false }
                 }
             }
             .preferredColorScheme(.dark)
             .tint(Palette.accent)
+            .background(Palette.background.ignoresSafeArea())
+            .onChange(of: themeRaw) { _, _ in
+                AppDelegate.styleChrome()
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             .foregroundStyle(Palette.cream)
             .onReceive(NotificationCenter.default.publisher(for: .pinlogDataChanged)) { _ in store.reload() }
             .task {

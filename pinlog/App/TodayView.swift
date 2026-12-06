@@ -255,7 +255,7 @@ struct DoseCard: View {
             }
             if let units, c.syringe.showsUnits {
                 HStack(spacing: 12) {
-                    SyringeView(units: units, capacity: c.syringe.units, color: Palette.accent, track: Color(hex: "E3D3BC"))
+                    SyringeView(units: units, capacity: c.syringe.units, color: Palette.accent, track: Palette.track)
                         .frame(height: 14)
                     (Text("\(Int(units.rounded()))").font(Typeface.serif(26, .semibold))
                      + Text(" units").font(Typeface.serif(14, .italic)))

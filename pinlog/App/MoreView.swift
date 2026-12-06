@@ -4,6 +4,7 @@ import UserNotifications
 struct MoreView: View {
     @EnvironmentObject var store: TrackerStore
     @State private var exportURL: URL?
+    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.darkroom.rawValue
 
     var body: some View {
         let s = store.data.settings
@@ -24,6 +25,30 @@ struct MoreView: View {
                     Text("Reminders")
                 } footer: {
                     Text("Reminders show the dose, syringe units and next site, with Log and Skip buttons right on the notification.")
+                }
+
+                Section {
+                    ForEach(AppTheme.allCases) { th in
+                        Button { themeRaw = th.rawValue } label: {
+                            HStack(spacing: 12) {
+                                HStack(spacing: 3) {
+                                    ForEach([th.colors.bg, th.colors.card, th.colors.ink, th.colors.accent], id: \.self) { hex in
+                                        Circle().fill(Color(hex: hex)).frame(width: 16, height: 16)
+                                            .overlay(Circle().stroke(Color.white.opacity(0.2)))
+                                    }
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(th.label).font(Typeface.serif(19, .semibold))
+                                    Text(th.blurb).font(Typeface.mono(10)).foregroundStyle(Palette.sub)
+                                }
+                                Spacer()
+                                if themeRaw == th.rawValue { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+                            }
+                        }
+                        .foregroundStyle(Palette.cream)
+                    }
+                } header: {
+                    Text("Look")
                 }
 
                 Section("Privacy") {
