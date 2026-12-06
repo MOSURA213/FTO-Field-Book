@@ -1,25 +1,221 @@
 import Foundation
 import SwiftUI
 
+// MARK: - Basic enums
+
 enum DoseUnit: String, Codable, CaseIterable, Identifiable {
     case mg, mcg, iu = "IU", ml = "mL"
     var id: String { rawValue }
 }
 
+enum CompoundKind: String, Codable, CaseIterable, Identifiable {
+    case oil, peptide, glp1, oral, other
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .oil: return "Oil injectable"
+        case .peptide: return "Peptide"
+        case .glp1: return "GLP-1 / incretin"
+        case .oral: return "Oral"
+        case .other: return "Other"
+        }
+    }
+
+    var isInjectable: Bool { self != .oral }
+    var defaultRoute: InjectionRoute { self == .oil ? .im : .subq }
+    var symbol: String {
+        switch self {
+        case .oil: return "drop.fill"
+        case .peptide: return "testtube.2"
+        case .glp1: return "syringe.fill"
+        case .oral: return "pills.fill"
+        case .other: return "circle.hexagongrid.fill"
+        }
+    }
+}
+
+enum InjectionRoute: String, Codable, CaseIterable, Identifiable {
+    case im, subq
+    var id: String { rawValue }
+    var label: String { self == .im ? "Intramuscular (IM)" : "Subcutaneous (SubQ)" }
+    var short: String { self == .im ? "IM" : "SubQ" }
+}
+
+enum SyringeSize: Double, Codable, CaseIterable, Identifiable {
+    case ml1 = 1.0, ml05 = 0.5, ml03 = 0.3, ml3 = 3.0
+    var id: Double { rawValue }
+    var label: String {
+        switch self {
+        case .ml1: return "1 mL · 100 units"
+        case .ml05: return "0.5 mL · 50 units"
+        case .ml03: return "0.3 mL · 30 units"
+        case .ml3: return "3 mL"
+        }
+    }
+    /// U-100 insulin syringes: 100 units per mL.
+    var units: Double { rawValue * 100 }
+    var showsUnits: Bool { self != .ml3 }
+}
+
+// MARK: - Schedule
+
+enum ScheduleKind: String, Codable, CaseIterable, Identifiable {
+    case interval, weekdays, daily, asNeeded
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .interval: return "Every X days"
+        case .weekdays: return "Set days"
+        case .daily: return "Daily"
+        case .asNeeded: return "As needed"
+        }
+    }
+}
+
+struct Schedule: Codable, Hashable {
+    var kind: ScheduleKind = .interval
+    var intervalDays: Double = 7
+    /// Calendar weekdays, 1 = Sunday ... 7 = Saturday.
+    var weekdays: [Int] = [2, 5]
+    var hour: Int = 8
+    var minute: Int = 0
+    /// Cycling: on for N weeks, off for M weeks. 0/0 = continuous.
+    var cycleOnWeeks: Int = 0
+    var cycleOffWeeks: Int = 0
+
+    var summary: String {
+        let base: String
+        switch kind {
+        case .interval:
+            let d = intervalDays
+            if d == 7 { base = "Weekly" }
+            else if d == 1 { base = "Daily" }
+            else if d == 3.5 { base = "Twice weekly (E3.5D)" }
+            else { base = "Every \(d.clean) days" }
+        case .weekdays:
+            let names = Calendar.current.shortWeekdaySymbols
+            base = weekdays.sorted().map { names[$0 - 1] }.joined(separator: " · ")
+        case .daily: base = "Daily"
+        case .asNeeded: base = "As needed"
+        }
+        if cycleOnWeeks > 0 && cycleOffWeeks > 0 {
+            return "\(base) · \(cycleOnWeeks) on / \(cycleOffWeeks) off"
+        }
+        return base
+    }
+}
+
+struct TitrationStep: Codable, Hashable, Identifiable {
+    var id: UUID = UUID()
+    /// Week number (1-based) from the protocol start date when this dose begins.
+    var startWeek: Int
+    var dose: Double
+}
+
+// MARK: - Compound
+
 struct Compound: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
     var name: String
+    var kind: CompoundKind = .oil
+    var unit: DoseUnit = .mg
     var defaultDose: Double
-    var unit: DoseUnit
-    /// How often you take it, in hours (0 = no schedule).
-    var intervalHours: Double
-    /// Half-life you enter, in hours (0 = no level estimate).
-    var halfLifeHours: Double
+    var schedule: Schedule = Schedule()
+    var halfLifeHours: Double = 0
+    var tmaxHours: Double = 0
     var colorHex: String
     var isActive: Bool = true
+    var startDate: Date = Calendar.current.startOfDay(for: .now)
+    var titration: [TitrationStep] = []
+    /// Amount per mL in the dose unit (for oils and reconstituted vials). nil = unknown.
+    var concentration: Double? = nil
+    var syringe: SyringeSize = .ml1
+    var route: InjectionRoute = .im
+    var rotateSites: Bool = true
+    /// Sites to rotate through; empty = every site for the route.
+    var siteIDs: [String] = []
+    var reminders: Bool = true
+    var notes: String = ""
 
     var color: Color { Color(hex: colorHex) }
+
+    init(id: UUID = UUID(), name: String, kind: CompoundKind, unit: DoseUnit, defaultDose: Double,
+         schedule: Schedule, halfLifeHours: Double, tmaxHours: Double, colorHex: String) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.unit = unit
+        self.defaultDose = defaultDose
+        self.schedule = schedule
+        self.halfLifeHours = halfLifeHours
+        self.tmaxHours = tmaxHours
+        self.colorHex = colorHex
+        self.route = kind.defaultRoute
+    }
+
+    private enum LegacyKeys: String, CodingKey { case intervalHours }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        kind = try c.decodeIfPresent(CompoundKind.self, forKey: .kind) ?? .oil
+        unit = try c.decodeIfPresent(DoseUnit.self, forKey: .unit) ?? .mg
+        defaultDose = try c.decodeIfPresent(Double.self, forKey: .defaultDose) ?? 0
+        if let s = try c.decodeIfPresent(Schedule.self, forKey: .schedule) {
+            schedule = s
+        } else {
+            // v1 stored only an interval in hours.
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            let hours = try legacy.decodeIfPresent(Double.self, forKey: .intervalHours) ?? 0
+            var s = Schedule()
+            if hours > 0 { s.intervalDays = hours / 24 } else { s.kind = .asNeeded }
+            schedule = s
+        }
+        halfLifeHours = try c.decodeIfPresent(Double.self, forKey: .halfLifeHours) ?? 0
+        tmaxHours = try c.decodeIfPresent(Double.self, forKey: .tmaxHours) ?? 0
+        colorHex = try c.decodeIfPresent(String.self, forKey: .colorHex) ?? Palette.swatches[0]
+        isActive = try c.decodeIfPresent(Bool.self, forKey: .isActive) ?? true
+        startDate = try c.decodeIfPresent(Date.self, forKey: .startDate) ?? Calendar.current.startOfDay(for: .now)
+        titration = try c.decodeIfPresent([TitrationStep].self, forKey: .titration) ?? []
+        concentration = try c.decodeIfPresent(Double.self, forKey: .concentration)
+        syringe = try c.decodeIfPresent(SyringeSize.self, forKey: .syringe) ?? .ml1
+        route = try c.decodeIfPresent(InjectionRoute.self, forKey: .route) ?? kind.defaultRoute
+        rotateSites = try c.decodeIfPresent(Bool.self, forKey: .rotateSites) ?? true
+        siteIDs = try c.decodeIfPresent([String].self, forKey: .siteIDs) ?? []
+        reminders = try c.decodeIfPresent(Bool.self, forKey: .reminders) ?? true
+        notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
+    }
+
+    /// Dose for a given date, following titration steps when present.
+    func dose(on date: Date) -> Double {
+        guard !titration.isEmpty else { return defaultDose }
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: startDate),
+                                                   to: Calendar.current.startOfDay(for: date)).day ?? 0
+        let week = max(days, 0) / 7 + 1
+        let step = titration.sorted { $0.startWeek < $1.startWeek }.last { $0.startWeek <= week }
+        return step?.dose ?? defaultDose
+    }
+
+    func currentWeek(at date: Date = .now) -> Int {
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: startDate),
+                                                   to: Calendar.current.startOfDay(for: date)).day ?? 0
+        return max(days, 0) / 7 + 1
+    }
+
+    /// mL to draw for a dose, if concentration is known.
+    func volume(for dose: Double) -> Double? {
+        guard kind.isInjectable, let conc = concentration, conc > 0 else { return nil }
+        return dose / conc
+    }
+
+    func syringeUnits(for dose: Double) -> Double? {
+        volume(for: dose).map { $0 * 100 }
+    }
 }
+
+// MARK: - Logs
 
 struct DoseEntry: Identifiable, Codable, Hashable {
     var id: UUID = UUID()
@@ -27,72 +223,95 @@ struct DoseEntry: Identifiable, Codable, Hashable {
     var amount: Double
     var date: Date
     var note: String?
+    var siteID: String?
+    var vialID: UUID?
+    var skipped: Bool?
+
+    var isSkipped: Bool { skipped ?? false }
 }
+
+struct Vial: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var compoundID: UUID
+    var label: String = ""
+    /// Total amount in the compound's dose unit.
+    var totalAmount: Double
+    var remainingAmount: Double
+    /// Liquid volume in mL (water added, or oil volume).
+    var volumeML: Double
+    var openedDate: Date = .now
+    var expiryDate: Date?
+    var cost: Double?
+    var isFinished: Bool = false
+
+    var concentration: Double { volumeML > 0 ? totalAmount / volumeML : 0 }
+    var fractionLeft: Double { totalAmount > 0 ? max(0, min(1, remainingAmount / totalAmount)) : 0 }
+}
+
+struct LabResult: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var date: Date
+    var marker: String
+    var value: Double
+    var unit: String
+}
+
+struct CheckIn: Identifiable, Codable, Hashable {
+    var id: UUID = UUID()
+    var date: Date
+    var weight: Double?
+    var energy: Int?
+    var mood: Int?
+    var libido: Int?
+    var sleep: Int?
+    var sides: [String] = []
+    var note: String = ""
+}
+
+struct AppSettings: Codable, Hashable {
+    var weightUnit: String = "lb"
+    var appLock: Bool = false
+    var remindersEnabled: Bool = true
+    var followUpNudge: Bool = true
+    var lowStockDoses: Int = 3
+}
+
+// MARK: - Root
 
 struct TrackerData: Codable {
     var compounds: [Compound] = []
     var doses: [DoseEntry] = []
+    var vials: [Vial] = []
+    var labs: [LabResult] = []
+    var checkIns: [CheckIn] = []
+    var settings: AppSettings = AppSettings()
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        compounds = try c.decodeIfPresent([Compound].self, forKey: .compounds) ?? []
+        doses = try c.decodeIfPresent([DoseEntry].self, forKey: .doses) ?? []
+        vials = try c.decodeIfPresent([Vial].self, forKey: .vials) ?? []
+        labs = try c.decodeIfPresent([LabResult].self, forKey: .labs) ?? []
+        checkIns = try c.decodeIfPresent([CheckIn].self, forKey: .checkIns) ?? []
+        settings = try c.decodeIfPresent(AppSettings.self, forKey: .settings) ?? AppSettings()
+    }
 }
 
-extension TrackerData {
-    func compound(_ id: UUID) -> Compound? {
-        compounds.first { $0.id == id }
-    }
+// MARK: - Formatting helpers
 
-    func doses(for compound: Compound) -> [DoseEntry] {
-        doses.filter { $0.compoundID == compound.id }.sorted { $0.date < $1.date }
-    }
-
-    func lastDose(for compound: Compound) -> DoseEntry? {
-        doses(for: compound).last
-    }
-
-    func nextDue(for compound: Compound) -> Date? {
-        guard compound.intervalHours > 0, let last = lastDose(for: compound) else { return nil }
-        return last.date.addingTimeInterval(compound.intervalHours * 3600)
-    }
-
-    /// 0...1 share of the current interval that has passed.
-    func intervalProgress(for compound: Compound, at now: Date = .now) -> Double {
-        guard compound.intervalHours > 0, let last = lastDose(for: compound) else { return 0 }
-        let elapsed = now.timeIntervalSince(last.date) / (compound.intervalHours * 3600)
-        return min(max(elapsed, 0), 1)
-    }
-
-    var activeCompounds: [Compound] { compounds.filter(\.isActive) }
-
-    /// Active compounds, never-logged ones first, then soonest due.
-    var compoundsByDue: [Compound] {
-        activeCompounds.sorted { a, b in
-            let da = nextDue(for: a) ?? .distantPast
-            let db = nextDue(for: b) ?? .distantPast
-            return da < db
-        }
-    }
-
-    mutating func log(compoundID: UUID, amount: Double? = nil, date: Date = .now, note: String? = nil) {
-        guard let c = compound(compoundID) else { return }
-        doses.append(DoseEntry(compoundID: compoundID, amount: amount ?? c.defaultDose, date: date, note: note))
+extension Double {
+    var clean: String {
+        let f = NumberFormatter()
+        f.maximumFractionDigits = 2
+        f.minimumFractionDigits = 0
+        return f.string(from: NSNumber(value: self)) ?? "\(self)"
     }
 }
 
 func formatAmount(_ value: Double, _ unit: DoseUnit) -> String {
-    let f = NumberFormatter()
-    f.maximumFractionDigits = 2
-    f.minimumFractionDigits = 0
-    return "\(f.string(from: NSNumber(value: value)) ?? "\(value)") \(unit.rawValue)"
-}
-
-func formatInterval(hours: Double) -> String {
-    guard hours > 0 else { return "No schedule" }
-    let days = hours / 24
-    if days == 1 { return "Daily" }
-    if days == 7 { return "Weekly" }
-    if days >= 1 {
-        let d = (days * 10).rounded() / 10
-        return "Every \(d.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(d)) : String(d)) days"
-    }
-    return "Every \(Int(hours.rounded())) hr"
+    "\(value.clean) \(unit.rawValue)"
 }
 
 extension Color {
@@ -100,17 +319,20 @@ extension Color {
         let s = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         var v: UInt64 = 0
         Scanner(string: s).scanHexInt64(&v)
-        self.init(
-            red: Double((v >> 16) & 0xFF) / 255,
-            green: Double((v >> 8) & 0xFF) / 255,
-            blue: Double(v & 0xFF) / 255
-        )
+        self.init(red: Double((v >> 16) & 0xFF) / 255,
+                  green: Double((v >> 8) & 0xFF) / 255,
+                  blue: Double(v & 0xFF) / 255)
     }
 }
 
 enum Palette {
-    static let background = Color(hex: "121214")
-    static let card = Color(hex: "1E1E22")
+    static let background = Color(hex: "0E0E11")
+    static let card = Color(hex: "1A1A1F")
+    static let cardHigh = Color(hex: "24242B")
+    static let stroke = Color.white.opacity(0.06)
     static let accent = Color(hex: "FF6A2B")
-    static let swatches = ["FF6A2B", "3DD6C6", "F5C542", "8C7CFF", "FF4D6D", "6CCB5F", "4DA3FF", "E0E0E0"]
+    static let good = Color(hex: "5FD38D")
+    static let warn = Color(hex: "F5C542")
+    static let bad = Color(hex: "FF4D6D")
+    static let swatches = ["FF6A2B", "3DD6C6", "F5C542", "8C7CFF", "FF4D6D", "6CCB5F", "4DA3FF", "E0E0E0", "FF8AD8", "B08D57"]
 }

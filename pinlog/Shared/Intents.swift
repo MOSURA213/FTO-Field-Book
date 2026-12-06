@@ -8,9 +8,7 @@ struct CompoundEntity: AppEntity {
     var id: String
     var name: String
 
-    var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(name)")
-    }
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 
     init(id: String, name: String) {
         self.id = id
@@ -25,9 +23,7 @@ struct CompoundEntity: AppEntity {
 
 struct CompoundQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [CompoundEntity] {
-        TrackerFile.load().compounds
-            .filter { identifiers.contains($0.id.uuidString) }
-            .map(CompoundEntity.init)
+        TrackerFile.load().compounds.filter { identifiers.contains($0.id.uuidString) }.map(CompoundEntity.init)
     }
 
     func suggestedEntities() async throws -> [CompoundEntity] {
@@ -35,10 +31,10 @@ struct CompoundQuery: EntityQuery {
     }
 }
 
-/// Logs the compound's default dose right now. Used by the widget button, Siri and Shortcuts.
+/// Logs the scheduled dose now, at the suggested site, from the open vial.
 struct LogDoseIntent: AppIntent {
     static var title: LocalizedStringResource = "Log dose"
-    static var description = IntentDescription("Logs the default dose of a compound at the current time.")
+    static var description = IntentDescription("Logs a compound's scheduled dose at the current time.")
 
     @Parameter(title: "Compound")
     var compound: CompoundEntity
@@ -56,6 +52,31 @@ struct LogDoseIntent: AppIntent {
         }
         data.log(compoundID: uuid)
         TrackerFile.save(data)
-        return .result(dialog: "Logged \(formatAmount(c.defaultDose, c.unit)) of \(c.name).")
+        let site = Sites.site(data.doses.last?.siteID)?.name
+        let tail = site.map { " in your \($0.lowercased())" } ?? ""
+        return .result(dialog: "Logged \(formatAmount(c.dose(on: .now), c.unit)) of \(c.name)\(tail).")
+    }
+}
+
+struct SkipDoseIntent: AppIntent {
+    static var title: LocalizedStringResource = "Skip dose"
+    static var description = IntentDescription("Marks a compound's current dose as skipped.")
+
+    @Parameter(title: "Compound")
+    var compound: CompoundEntity
+
+    init() {}
+
+    init(compoundID: String, name: String) {
+        self.compound = CompoundEntity(id: compoundID, name: name)
+    }
+
+    func perform() async throws -> some IntentResult {
+        var data = TrackerFile.load()
+        if let uuid = UUID(uuidString: compound.id), data.compound(uuid) != nil {
+            data.skip(compoundID: uuid)
+            TrackerFile.save(data)
+        }
+        return .result()
     }
 }

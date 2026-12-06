@@ -5,8 +5,8 @@ import AppIntents
 @main
 struct PinlogWidgets: WidgetBundle {
     var body: some Widget {
-        CompoundWidget()
-        OverviewWidget()
+        TodayWidget()
+        NextDoseWidget()
     }
 }
 
@@ -17,26 +17,25 @@ struct PinEntry: TimelineEntry {
     let data: TrackerData
     let selectedID: UUID?
 
-    /// The chosen compound, or whichever is due soonest.
     var focus: Compound? {
         if let selectedID, let c = data.compound(selectedID), c.isActive { return c }
         return data.compoundsByDue.first
     }
 }
 
-/// One entry now, plus one at each upcoming due time so "Due now" appears on time.
 func buildTimeline(selectedID: UUID?) -> Timeline<PinEntry> {
     let data = TrackerFile.load()
     let now = Date.now
-    let dueTimes = data.activeCompounds
-        .compactMap { data.nextDue(for: $0) }
+    let cal = Calendar.current
+    var times = data.activeCompounds.compactMap { data.nextDue(for: $0) }
         .filter { $0 > now && $0 < now.addingTimeInterval(3 * 86400) }
-        .sorted()
+    // Refresh at midnight so "today" rolls over.
+    times.append(cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: now))!)
     var entries = [PinEntry(date: now, data: data, selectedID: selectedID)]
-    for t in dueTimes.prefix(10) {
+    for t in Set(times).sorted().prefix(12) {
         entries.append(PinEntry(date: t, data: data, selectedID: selectedID))
     }
-    return Timeline(entries: entries, policy: .after(now.addingTimeInterval(6 * 3600)))
+    return Timeline(entries: entries, policy: .after(now.addingTimeInterval(4 * 3600)))
 }
 
 struct SelectCompoundIntent: WidgetConfigurationIntent {
@@ -50,9 +49,7 @@ struct SelectCompoundIntent: WidgetConfigurationIntent {
 }
 
 struct ConfigurableProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> PinEntry {
-        PinEntry(date: .now, data: TrackerData(), selectedID: nil)
-    }
+    func placeholder(in context: Context) -> PinEntry { PinEntry(date: .now, data: TrackerData(), selectedID: nil) }
 
     func snapshot(for configuration: SelectCompoundIntent, in context: Context) async -> PinEntry {
         PinEntry(date: .now, data: TrackerFile.load(), selectedID: configuration.compound.flatMap { UUID(uuidString: $0.id) })
@@ -64,9 +61,7 @@ struct ConfigurableProvider: AppIntentTimelineProvider {
 }
 
 struct StaticProvider: TimelineProvider {
-    func placeholder(in context: Context) -> PinEntry {
-        PinEntry(date: .now, data: TrackerData(), selectedID: nil)
-    }
+    func placeholder(in context: Context) -> PinEntry { PinEntry(date: .now, data: TrackerData(), selectedID: nil) }
 
     func getSnapshot(in context: Context, completion: @escaping (PinEntry) -> Void) {
         completion(PinEntry(date: .now, data: TrackerFile.load(), selectedID: nil))
@@ -79,47 +74,107 @@ struct StaticProvider: TimelineProvider {
 
 // MARK: - Widgets
 
-struct CompoundWidget: Widget {
+struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "PinlogCompound", intent: SelectCompoundIntent.self, provider: ConfigurableProvider()) { entry in
-            CompoundWidgetView(entry: entry)
+        StaticConfiguration(kind: "PinlogOverview", provider: StaticProvider()) { entry in
+            TodayWidgetView(entry: entry)
         }
-        .configurationDisplayName("Next dose")
-        .description("Countdown to your next dose, with a one-tap Log button.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .configurationDisplayName("Today's doses")
+        .description("What's due today with units to draw, and a log button for each.")
+        .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
 
-struct OverviewWidget: Widget {
+struct NextDoseWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "PinlogOverview", provider: StaticProvider()) { entry in
-            OverviewWidgetView(entry: entry)
+        AppIntentConfiguration(kind: "PinlogCompound", intent: SelectCompoundIntent.self, provider: ConfigurableProvider()) { entry in
+            NextDoseView(entry: entry)
         }
-        .configurationDisplayName("All compounds")
-        .description("Everything you're running, soonest due first.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .configurationDisplayName("Next dose")
+        .description("Countdown, dose, syringe units and next site.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
 // MARK: - Views
 
-struct DueText: View {
+struct DueLabel: View {
     let due: Date?
     let now: Date
     var body: some View {
         if let due {
-            if due <= now {
-                Text("Due now").foregroundStyle(Palette.accent)
-            } else {
-                Text(due, style: .relative)
-            }
+            if due <= now { Text("Due now").foregroundStyle(Palette.accent) }
+            else if Calendar.current.isDate(due, inSameDayAs: now) { Text(due, style: .time) }
+            else if due.timeIntervalSince(now) < 86400 * 2 { Text(due, style: .relative) }
+            else { Text(due.formatted(.dateTime.weekday(.abbreviated))) }
         } else {
             Text("—")
         }
     }
 }
 
-struct CompoundWidgetView: View {
+struct TodayWidgetView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: PinEntry
+
+    var body: some View {
+        let data = entry.data
+        let due = data.dueToday(now: entry.date)
+        let logged = data.loggedToday(now: entry.date)
+        let limit = family == .systemLarge ? 6 : 3
+        let later = data.compoundsByDue.filter { !data.isDueToday($0, now: entry.date) && data.nextDue(for: $0) != nil }
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(due.isEmpty ? "All done today" : "\(due.count) due today").font(.headline)
+                Spacer()
+                if !logged.isEmpty {
+                    Label("\(logged.count)", systemImage: "checkmark.circle.fill").font(.caption.bold()).foregroundStyle(Palette.good)
+                }
+            }
+            if due.isEmpty {
+                ForEach(Array(later.prefix(limit))) { c in
+                    HStack {
+                        Circle().fill(c.color).frame(width: 7, height: 7)
+                        Text(c.name).font(.caption.weight(.medium)).lineLimit(1)
+                        Spacer()
+                        DueLabel(due: data.nextDue(for: c), now: entry.date).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            ForEach(Array(due.prefix(limit))) { c in
+                let dose = c.dose(on: entry.date)
+                let units = data.syringeUnits(for: c, dose: dose)
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 2).fill(c.color).frame(width: 4)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(c.name).font(.subheadline.bold()).lineLimit(1)
+                        HStack(spacing: 4) {
+                            Text(formatAmount(dose, c.unit))
+                            if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded())) u") }
+                            if family == .systemLarge, c.rotateSites, c.kind.isInjectable, let s = data.suggestedSite(for: c) {
+                                Text("· \(s.short)")
+                            }
+                        }
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
+                        Image(systemName: "checkmark").font(.caption.bold())
+                    }
+                    .tint(c.color).foregroundStyle(.black)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
+                }
+                .frame(maxHeight: 40)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .containerBackground(for: .widget) { Palette.background }
+    }
+}
+
+struct NextDoseView: View {
     @Environment(\.widgetFamily) var family
     let entry: PinEntry
 
@@ -140,28 +195,30 @@ struct CompoundWidgetView: View {
     }
 
     private func small(_ c: Compound) -> some View {
-        let due = entry.data.nextDue(for: c)
+        let data = entry.data
+        let due = data.nextDue(for: c)
+        let dose = c.dose(on: due ?? entry.date)
+        let units = data.syringeUnits(for: c, dose: dose)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Circle().fill(c.color).frame(width: 8, height: 8)
                 Text(c.name).font(.caption.bold()).lineLimit(1)
             }
-            Spacer(minLength: 0)
-            Text(due.map { $0 <= entry.date ? "" : "Next in" } ?? "")
-                .font(.caption2).foregroundStyle(.secondary)
-            DueText(due: due, now: entry.date)
-                .font(.title3.bold().monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            DueLabel(due: due, now: entry.date)
+                .font(.title3.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: 4) {
+                Text(formatAmount(dose, c.unit))
+                if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded()))u") }
+            }
+            .font(.caption2).foregroundStyle(.secondary)
+            if let units, c.syringe.showsUnits {
+                SyringeView(units: units, capacity: c.syringe.units, color: c.color, showTicks: false).frame(height: 12)
+            }
             Spacer(minLength: 0)
             Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
-                Label(formatAmount(c.defaultDose, c.unit), systemImage: "plus")
-                    .font(.caption.bold())
-                    .frame(maxWidth: .infinity)
+                Label("Log", systemImage: "checkmark").font(.caption.bold()).frame(maxWidth: .infinity)
             }
-            .tint(c.color)
-            .foregroundStyle(.black)
-            .buttonStyle(.borderedProminent)
+            .tint(c.color).foregroundStyle(.black).buttonStyle(.borderedProminent)
         }
         .foregroundStyle(.white)
     }
@@ -176,57 +233,21 @@ struct CompoundWidgetView: View {
     }
 
     private func rectangular(_ c: Compound) -> some View {
-        VStack(alignment: .leading) {
+        let data = entry.data
+        let due = data.nextDue(for: c)
+        let dose = c.dose(on: due ?? entry.date)
+        let units = data.syringeUnits(for: c, dose: dose)
+        return VStack(alignment: .leading, spacing: 1) {
             Text(c.name).font(.headline).lineLimit(1)
-            DueText(due: entry.data.nextDue(for: c), now: entry.date)
-            if let last = entry.data.lastDose(for: c) {
-                Text("Last \(last.date.formatted(.dateTime.weekday().hour()))").font(.caption)
-            }
+            DueLabel(due: due, now: entry.date)
+            Text("\(formatAmount(dose, c.unit))\(units.map { " · \(Int($0.rounded()))u" } ?? "")").font(.caption)
         }
     }
 
     private func inline(_ c: Compound) -> some View {
         if let due = entry.data.nextDue(for: c), due > entry.date {
-            return Text("\(c.name) in \(due, style: .relative)")
+            return Text("\(c.name) \(due, style: .relative)")
         }
         return Text("\(c.name) due now")
-    }
-}
-
-struct OverviewWidgetView: View {
-    @Environment(\.widgetFamily) var family
-    let entry: PinEntry
-
-    var body: some View {
-        let list = Array(entry.data.compoundsByDue.prefix(family == .systemLarge ? 7 : 3))
-        VStack(alignment: .leading, spacing: 8) {
-            if list.isEmpty {
-                Text("Add a compound in Pinlog").font(.caption)
-            }
-            ForEach(list) { c in
-                HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 2).fill(c.color).frame(width: 4)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(c.name).font(.subheadline.bold()).lineLimit(1)
-                        DueText(due: entry.data.nextDue(for: c), now: entry.date)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
-                        Image(systemName: "plus")
-                            .font(.caption.bold())
-                    }
-                    .tint(c.color)
-                    .foregroundStyle(.black)
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.circle)
-                }
-                .frame(maxHeight: 40)
-            }
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.white)
-        .containerBackground(for: .widget) { Palette.background }
     }
 }
