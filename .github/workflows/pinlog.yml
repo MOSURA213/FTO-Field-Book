@@ -59,6 +59,24 @@ jobs:
           echo "Key body length: ${#BODY} (a valid App Store Connect key is 200)"
           if ! openssl pkey -in "$KEYFILE" -noout 2>/dev/null; then echo "::error::ASC_PRIVATE_KEY is not a readable private key. Re-paste the full .p8 text."; rm -f "$KEYFILE"; exit 1; fi
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEYFILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          # Each cloud build creates a development signing certificate and Apple caps how many can exist.
+          # Revoke old development certificates first (distribution certificates are left alone).
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography
+          KEYFILE="$KEYFILE" ASC_KEY_ID="$ASC_KEY_ID" ASC_ISSUER_ID="$ASC_ISSUER_ID" python3 - <<'PY' || echo "::warning::Certificate cleanup skipped"
+          import os, time, json, urllib.request, jwt
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                           open(os.environ["KEYFILE"]).read(), algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          url = "https://api.appstoreconnect.apple.com/v1/certificates?limit=200&filter[certificateType]=DEVELOPMENT,IOS_DEVELOPMENT"
+          certs = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H)))["data"]
+          print(f"Development certificates: {len(certs)}")
+          for c in certs:
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/certificates/" + c["id"], headers=H, method="DELETE")
+              try:
+                  urllib.request.urlopen(req); print("Revoked", c["attributes"].get("name"), c["attributes"].get("expirationDate"))
+              except Exception as e:
+                  print("Could not revoke", c["id"], e)
+          PY
           BUILD_NO=$(( 1000 + ${{ github.run_number }} ))
           xcodebuild -project Pinlog.xcodeproj -scheme Pinlog -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
