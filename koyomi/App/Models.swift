@@ -7,7 +7,7 @@ struct Entry: Codable, Identifiable, Equatable {
     var id = UUID()
     var day: Date
     var kind: EntryKind
-    var title: String
+    var title: String = ""
     var note: String = ""
     var time: Date? = nil
     var minutes: Int = 60
