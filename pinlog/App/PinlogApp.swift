@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let t = theme.colors
         let bigName = theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogSerif-Medium"
         let smallName = theme.isPrint ? "ApsisLabel-Bold" : "PinlogSerif-SemiBold"
-        let tabName = theme.isPrint ? "ApsisLabel-Bold" : "PinlogMono-Regular"
+        let tabName = theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogMono-Regular"
         let cream = UIColor(hex: t.ink)
         let sub = UIColor(hex: t.sub)
         let accent = UIColor(hex: t.accent)
@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = bg
         tab.shadowColor = theme.isPrint ? .clear : UIColor(hex: t.line)
-        if let mono = UIFont(name: tabName, size: theme.isPrint ? 11 : 10) {
+        if let mono = UIFont(name: tabName, size: theme.isPrint ? 15 : 10) {
             for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
                 item.normal.titleTextAttributes = [.font: mono, .foregroundColor: sub]
                 item.selected.titleTextAttributes = [.font: mono, .foregroundColor: accent]
