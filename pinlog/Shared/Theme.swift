@@ -13,8 +13,11 @@ enum Typeface {
     }
 
     static var isPrint: Bool { ThemeStore.current.isPrint }
+    /// The Nagori look: Taylor Penton type (TayKari, Birdie, Bea) on paper.
+    static var isNagori: Bool { ThemeStore.current == .nagori }
 
     static func serif(_ size: CGFloat, _ style: Serif = .medium) -> Font {
+        if isNagori { return size >= 22 ? .custom("TayKariRegular", size: size * 1.08) : .custom("TAYBeaRegular", size: size * 1.1) }
         if isPrint { return display(size, heavy: size >= 22 || style == .semibold) }
         return .custom(style.rawValue, size: size)
     }
@@ -26,12 +29,19 @@ enum Typeface {
 
     /// Condensed heavy display face for headlines and big numbers.
     static func display(_ size: CGFloat, heavy: Bool = true) -> Font {
-        .custom(heavy ? "ApsisDisplay-Heavy" : "ApsisDisplay-Bold", size: size)
+        if isNagori { return .custom("TayKariRegular", size: size * 1.08) }
+        return .custom(heavy ? "ApsisDisplay-Heavy" : "ApsisDisplay-Bold", size: size)
     }
 
     /// Wide label face; use uppercase text with tracking.
     static func label(_ size: CGFloat, bold: Bool = true) -> Font {
-        .custom(bold ? "ApsisLabel-Bold" : "ApsisLabel-Medium", size: size)
+        if isNagori { return .custom("TAYBirdieRegular", size: size * 1.12) }
+        return .custom(bold ? "ApsisLabel-Bold" : "ApsisLabel-Medium", size: size)
+    }
+
+    /// Readable sentence text: Bea in the Nagori look, the system face otherwise.
+    static func text(_ size: CGFloat) -> Font {
+        isNagori ? .custom("TAYBeaRegular", size: size * 1.1) : .system(size: size)
     }
 
     /// Japanese accent face (subset; only the kanji used in the app are included).
@@ -108,10 +118,11 @@ struct ThemeColors {
 }
 
 enum AppTheme: String, CaseIterable, Identifiable {
-    case sumi, washi, darkroom, tobacco
+    case nagori, sumi, washi, darkroom, tobacco
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .nagori: return "Nagori"
         case .sumi: return "Sumi"
         case .washi: return "Washi"
         case .darkroom: return "Darkroom"
@@ -120,17 +131,22 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
     var blurb: String {
         switch self {
+        case .nagori: return "Paper, grey sumi, vermilion and indigo, like Nagori"
         case .sumi: return "Printed on black: cream, vermilion, indigo"
         case .washi: return "Printed on warm white: sumi, vermilion, indigo"
         case .darkroom: return "Warm black, paper grey, safelight red"
         case .tobacco: return "Tobacco brown, tan, amber"
         }
     }
-    var isPrint: Bool { self == .sumi || self == .washi }
-    var isLight: Bool { self == .washi }
+    var isPrint: Bool { self == .nagori || self == .sumi || self == .washi }
+    var isLight: Bool { self == .washi || self == .nagori }
 
     var colors: ThemeColors {
         switch self {
+        case .nagori:
+            return ThemeColors(bg: "F1ECE1", card: "E8E1D3", cardHigh: "8A847B", line: "F1ECE1", ink: "464442",
+                               sub: "8A847B", accent: "D8442C", second: "263C68", tint: "E2DBCD",
+                               warn: "B87A12", bad: "D8442C", healing: "CFC7B8", track: "E2DBCD")
         case .sumi:
             return ThemeColors(bg: "151413", card: "1E1D1B", cardHigh: "8E887F", line: "151413", ink: "ECE6DA",
                                sub: "8E887F", accent: "E85436", second: "7894CC", tint: "2C2A28",
@@ -157,16 +173,16 @@ enum ThemeStore {
     static let defaults = UserDefaults(suiteName: AppGroup.id) ?? .standard
 
     static var current: AppTheme {
-        get { AppTheme(rawValue: defaults.string(forKey: key) ?? "") ?? .sumi }
+        get { AppTheme(rawValue: defaults.string(forKey: key) ?? "") ?? .nagori }
         set { defaults.set(newValue.rawValue, forKey: key) }
     }
 
-    /// One-time move to the print look when updating to 3.0.
+    /// One-time move to the Nagori look when updating to 4.0.
     static func migrateToPrint() {
-        let flag = "apsis.theme.v3"
+        let flag = "apsis.theme.v4"
         guard !defaults.bool(forKey: flag) else { return }
         defaults.set(true, forKey: flag)
-        current = .sumi
+        current = .nagori
     }
 }
 
@@ -176,5 +192,17 @@ extension UIColor {
         Scanner(string: hex).scanHexInt64(&v)
         self.init(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
                   blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+}
+
+
+/// Screen background: tiled paper in the Nagori look, a flat colour otherwise.
+struct AppBackground: View {
+    var body: some View {
+        if Typeface.isNagori {
+            Image("paper").resizable(resizingMode: .tile).ignoresSafeArea()
+        } else {
+            Palette.background.ignoresSafeArea()
+        }
     }
 }

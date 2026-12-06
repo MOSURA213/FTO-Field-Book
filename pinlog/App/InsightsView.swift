@@ -25,7 +25,7 @@ struct InsightsView: View {
                 }
                 .padding()
             }
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle("Insights")
         }
     }

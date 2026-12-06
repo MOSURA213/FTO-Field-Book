@@ -189,7 +189,7 @@ struct TodayWidgetView: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(Palette.cream)
-        .containerBackground(for: .widget) { Palette.background }
+        .containerBackground(for: .widget) { AppBackground() }
     }
 }
 
@@ -210,7 +210,7 @@ struct NextDoseView: View {
                 Text("Add a compound in Apsis").font(.caption)
             }
         }
-        .containerBackground(for: .widget) { Palette.background }
+        .containerBackground(for: .widget) { AppBackground() }
     }
 
     private func small(_ c: Compound) -> some View {

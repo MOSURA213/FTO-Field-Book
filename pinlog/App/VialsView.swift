@@ -34,7 +34,7 @@ struct VialsView: View {
                 }
                 .padding()
             }
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle("Vials")
             .sheet(item: $addingFor) { c in AddVialSheet(compound: c) }
             .sheet(isPresented: $showCalc) { NavigationStack { ReconCalculator() } }

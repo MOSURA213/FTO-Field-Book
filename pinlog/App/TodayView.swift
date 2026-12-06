@@ -31,7 +31,7 @@ struct TodayView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 30)
             }
-            .background(Palette.background)
+            .background { AppBackground() }
             .toolbar(.hidden, for: .navigationBar)
             .foregroundStyle(Palette.cream)
             .sheet(item: $logging) { c in LogDoseSheet(compound: c) }

@@ -38,7 +38,7 @@ struct CompoundEditor: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle(isNew ? "New compound" : c.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

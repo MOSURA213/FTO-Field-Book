@@ -78,7 +78,7 @@ struct MoreView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle("More")
             .onChange(of: s.remindersEnabled) { _, on in
                 if on { Task { _ = await Reminders.requestAuthorization() } }
@@ -161,7 +161,7 @@ struct SiteHistoryView: View {
             }
             .padding()
         }
-        .background(Palette.background)
+        .background { AppBackground() }
         .navigationTitle("Injection sites")
     }
 }

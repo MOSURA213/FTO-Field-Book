@@ -24,6 +24,15 @@ jobs:
           xcodebuild -version
           brew install xcodegen
 
+      - name: Unlock the licensed fonts
+        working-directory: pinlog
+        env:
+          KOYOMI_FONT_KEY: ${{ secrets.KOYOMI_FONT_KEY }}
+        run: |
+          if [ -z "$KOYOMI_FONT_KEY" ]; then echo "::warning::KOYOMI_FONT_KEY secret not set; Nagori theme falls back to system fonts"; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in fonts.enc -pass "pass:$KOYOMI_FONT_KEY" | tar xz -C Shared/Fonts
+          ls Shared/Fonts
+
       - name: Generate Xcode project
         working-directory: pinlog
         run: xcodegen generate

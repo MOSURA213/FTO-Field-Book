@@ -18,8 +18,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     static func styleChrome() {
         let theme = ThemeStore.current
         let t = theme.colors
-        let bigName = theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogSerif-Medium"
-        let smallName = theme.isPrint ? "ApsisLabel-Bold" : "PinlogSerif-SemiBold"
+        let nagori = theme == .nagori
+        let bigName = nagori ? "TayKariRegular" : theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogSerif-Medium"
+        let smallName = nagori ? "TAYBirdieRegular" : theme.isPrint ? "ApsisLabel-Bold" : "PinlogSerif-SemiBold"
         let tabName = theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogMono-Regular"
         let cream = UIColor(hex: t.ink)
         let sub = UIColor(hex: t.sub)
@@ -96,7 +97,7 @@ struct PinlogApp: App {
             }
             .preferredColorScheme((AppTheme(rawValue: themeRaw) ?? .sumi).isLight ? .light : .dark)
             .tint(Palette.accent)
-            .background(Palette.background.ignoresSafeArea())
+            .background { AppBackground() }
             .onChange(of: themeRaw) { _, _ in
                 AppDelegate.styleChrome()
                 WidgetCenter.shared.reloadAllTimelines()
@@ -142,13 +143,33 @@ struct PinlogShortcuts: AppShortcutsProvider {
 }
 
 struct RootView: View {
+    @State private var page: ApsisPage = .today
+
     var body: some View {
-        TabView {
-            TodayView().tabItem { tab("Today", "sun.max.fill") }
-            StackView().tabItem { tab("Stack", "square.stack.3d.up.fill") }
-            InsightsView().tabItem { tab("Levels", "chart.xyaxis.line") }
-            VialsView().tabItem { tab("Vials", "testtube.2") }
-            MoreView().tabItem { tab("More", "ellipsis.circle.fill") }
+        if Typeface.isNagori {
+            // Nagori look: our own printed bottom bar with big type.
+            ZStack(alignment: .bottom) {
+                AppBackground()
+                Group {
+                    switch page {
+                    case .today: TodayView()
+                    case .stack: StackView()
+                    case .levels: InsightsView()
+                    case .vials: VialsView()
+                    case .more: MoreView()
+                    }
+                }
+                .safeAreaPadding(.bottom, 70)
+                PrintedTabBar(page: $page)
+            }
+        } else {
+            TabView {
+                TodayView().tabItem { tab("Today", "sun.max.fill") }
+                StackView().tabItem { tab("Stack", "square.stack.3d.up.fill") }
+                InsightsView().tabItem { tab("Levels", "chart.xyaxis.line") }
+                VialsView().tabItem { tab("Vials", "testtube.2") }
+                MoreView().tabItem { tab("More", "ellipsis.circle.fill") }
+            }
         }
     }
 
@@ -168,7 +189,7 @@ struct LockView: View {
 
     var body: some View {
         ZStack {
-            Palette.background.ignoresSafeArea()
+            AppBackground()
             VStack(spacing: 16) {
                 Image(systemName: "lock.fill").font(.system(size: 40)).foregroundStyle(Palette.accent)
                 Text("Apsis is locked").font(Typeface.serif(30))
@@ -186,5 +207,36 @@ struct LockView: View {
         ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Apsis") { ok, _ in
             DispatchQueue.main.async { if ok { onUnlock() } else { failed = true } }
         }
+    }
+}
+
+
+enum ApsisPage: String, CaseIterable { case today, stack, levels, vials, more }
+
+/// Bottom bar for the Nagori look: big condensed type on a soft tinted band.
+struct PrintedTabBar: View {
+    @Binding var page: ApsisPage
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(ApsisPage.allCases, id: \.self) { p in
+                Button {
+                    page = p
+                } label: {
+                    Text(p.rawValue.uppercased())
+                        .font(Typeface.display(21))
+                        .tracking(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(page == p ? Palette.accent : Palette.cream)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(page == p ? .isSelected : [])
+            }
+        }
+        .background(Palette.tint, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 2)
+        .sensoryFeedback(.selection, trigger: page)
     }
 }

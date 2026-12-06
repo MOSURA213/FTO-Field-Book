@@ -28,7 +28,7 @@ struct StackView: View {
                 }
                 .padding()
             }
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle("Stack")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

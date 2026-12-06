@@ -102,7 +102,7 @@ struct LogDoseSheet: View {
                 }
                 .padding()
             }
-            .background(Palette.background)
+            .background { AppBackground() }
             .navigationTitle(c.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
