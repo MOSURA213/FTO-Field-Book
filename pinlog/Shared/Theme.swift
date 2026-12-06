@@ -136,7 +136,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
                                sub: "8E887F", accent: "E85436", second: "7894CC", tint: "2C2A28",
                                warn: "E0A83A", bad: "E85436", healing: "4A4744", track: "2C2A28")
         case .washi:
-            return ThemeColors(bg: "F2EEE5", card: "EAE5DA", cardHigh: "8F897F", line: "F2EEE5", ink: "1E1D1C",
+            return ThemeColors(bg: "F2EEE5", card: "EAE5DA", cardHigh: "8F897F", line: "F2EEE5", ink: "464442",
                                sub: "8F897F", accent: "DE4228", second: "223A68", tint: "E2DCD0",
                                warn: "B87A12", bad: "DE4228", healing: "C9C2B5", track: "E2DCD0")
         case .darkroom:
