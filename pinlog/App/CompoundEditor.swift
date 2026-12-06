@@ -184,7 +184,7 @@ struct CompoundEditor: View {
                 ForEach(SyringeSize.allCases) { Text($0.label).tag($0) }
             }
             HStack {
-                Text("Concentration")
+                Text("Concentration (per mL)")
                 Spacer()
                 TextField("—", value: $c.concentration, format: .number)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 90)
@@ -205,7 +205,7 @@ struct CompoundEditor: View {
         } header: {
             Text("Injection")
         } footer: {
-            Text("Concentration is used for syringe units when no vial is open. Adding a vial on the Vials tab fills it in for you.")
+            Text("Concentration is per mL, not the vial size: a 30 mg vial mixed with 2 mL water is 15 mg/mL. Adding the vial on the Vials tab works this out for you and overrides this field.")
         }
     }
 

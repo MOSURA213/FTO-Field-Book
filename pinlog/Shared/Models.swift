@@ -310,6 +310,11 @@ extension Double {
     }
 }
 
+extension Double {
+    var oneDecimal: String { String(format: "%.1f", self) }
+    var threeDecimal: String { String(format: "%.3f", self) }
+}
+
 func formatAmount(_ value: Double, _ unit: DoseUnit) -> String {
     "\(value.clean) \(unit.rawValue)"
 }

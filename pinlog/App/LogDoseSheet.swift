@@ -36,7 +36,7 @@ struct LogDoseSheet: View {
                         }
                         if let units, c.syringe.showsUnits {
                             HStack {
-                                Text("draw \(units.clean) units").font(Typeface.mono(12, bold: true))
+                                Text("draw \(units.oneDecimal) units").font(Typeface.mono(12, bold: true))
                                 Text("· \((units / 100).clean) mL").font(.subheadline).foregroundStyle(.secondary)
                                 Spacer()
                                 if units > c.syringe.units {
@@ -47,6 +47,10 @@ struct LogDoseSheet: View {
                         } else if c.kind.isInjectable {
                             Text("Add a vial or concentration to see how much to draw.")
                                 .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let conc = data.concentration(for: c), c.kind.isInjectable {
+                            Text("\(formatAmount(amount, c.unit)) ÷ \(conc.clean) \(c.unit.rawValue)/mL = \((amount / conc).threeDecimal) mL × 100 = \((amount / conc * 100).oneDecimal) units")
+                                .font(Typeface.mono(10)).foregroundStyle(Palette.sub)
                         }
                         if let v = data.activeVial(for: c) {
                             Text("From vial \(v.label.isEmpty ? "opened \(v.openedDate.formatted(date: .abbreviated, time: .omitted))" : v.label) · \(formatAmount(v.remainingAmount, c.unit)) left")

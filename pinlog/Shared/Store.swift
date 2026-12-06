@@ -61,7 +61,7 @@ enum Reminders {
                     let dose = c.dose(on: due)
                     var body = formatAmount(dose, c.unit)
                     if let units = data.syringeUnits(for: c, dose: dose), c.syringe.showsUnits {
-                        body += " · draw \(Int(units.rounded())) units"
+                        body += " · draw \(units.oneDecimal) units"
                     }
                     if i == 0, c.kind.isInjectable, c.rotateSites, let site = data.suggestedSite(for: c) {
                         body += " · \(site.name)"

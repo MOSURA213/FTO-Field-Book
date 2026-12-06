@@ -257,10 +257,16 @@ struct DoseCard: View {
                 HStack(spacing: 12) {
                     SyringeView(units: units, capacity: c.syringe.units, color: Palette.accent, track: Palette.track)
                         .frame(height: 14)
-                    (Text("\(Int(units.rounded()))").font(Typeface.serif(26, .semibold))
+                    (Text(units.oneDecimal).font(Typeface.serif(26, .semibold))
                      + Text(" units").font(Typeface.serif(14, .italic)))
                 }
                 .padding(.top, 14)
+                if let conc = data.concentration(for: c) {
+                    Text("\(formatAmount(dose, c.unit)) ÷ \(conc.clean) \(c.unit.rawValue)/mL = \((dose / conc).threeDecimal) mL")
+                        .font(Typeface.mono(10))
+                        .foregroundStyle(Palette.cardHigh)
+                        .padding(.top, 6)
+                }
             }
             HStack(spacing: 8) {
                 Button(action: onQuickLog) {

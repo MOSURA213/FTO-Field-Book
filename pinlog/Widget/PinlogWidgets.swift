@@ -151,7 +151,7 @@ struct TodayWidgetView: View {
                         Text(c.name).font(Typeface.serif(16, .semibold)).lineLimit(1)
                         HStack(spacing: 4) {
                             Text(formatAmount(dose, c.unit))
-                            if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded())) u") }
+                            if let units, c.syringe.showsUnits { Text("· \(units.oneDecimal) u") }
                             if family == .systemLarge, c.rotateSites, c.kind.isInjectable, let s = data.suggestedSite(for: c) {
                                 Text("· \(s.short)")
                             }
@@ -208,7 +208,7 @@ struct NextDoseView: View {
                 .font(Typeface.serif(30)).lineLimit(1).minimumScaleFactor(0.5)
             HStack(spacing: 4) {
                 Text(formatAmount(dose, c.unit))
-                if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded()))u") }
+                if let units, c.syringe.showsUnits { Text("· \(units.oneDecimal)u") }
             }
             .font(Typeface.mono(9)).foregroundStyle(Palette.sub)
             if let units, c.syringe.showsUnits {
@@ -240,7 +240,7 @@ struct NextDoseView: View {
         return VStack(alignment: .leading, spacing: 1) {
             Text(c.name).font(Typeface.serif(17, .semibold)).lineLimit(1)
             DueLabel(due: due, now: entry.date)
-            Text("\(formatAmount(dose, c.unit))\(units.map { " · \(Int($0.rounded()))u" } ?? "")").font(.caption)
+            Text("\(formatAmount(dose, c.unit))\(units.map { " · \($0.oneDecimal)u" } ?? "")").font(.caption)
         }
     }
 
