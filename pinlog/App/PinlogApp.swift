@@ -43,15 +43,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = bg
         tab.shadowColor = theme.isPrint ? .clear : UIColor(hex: t.line)
-        if let mono = UIFont(name: tabName, size: theme.isPrint ? 15 : 10) {
+        if let mono = UIFont(name: tabName, size: theme.isPrint ? 20 : 10) {
             for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
                 item.normal.titleTextAttributes = [.font: mono, .foregroundColor: sub]
                 item.selected.titleTextAttributes = [.font: mono, .foregroundColor: accent]
                 item.normal.iconColor = sub
                 item.selected.iconColor = accent
                 if theme.isPrint {
-                    item.normal.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -14)
-                    item.selected.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -14)
+                    item.normal.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -12)
+                    item.selected.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -12)
                 }
             }
         }
