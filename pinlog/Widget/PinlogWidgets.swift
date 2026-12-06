@@ -126,7 +126,7 @@ struct TodayWidgetView: View {
 
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(due.isEmpty ? "All done today" : "\(due.count) due today").font(.headline)
+                (Text(due.isEmpty ? "All done " : "\(Typeface.number(due.count)) ") + Text("today").font(Typeface.serif(22, .italic)).foregroundColor(Palette.accent)).font(Typeface.serif(22))
                 Spacer()
                 if !logged.isEmpty {
                     Label("\(logged.count)", systemImage: "checkmark.circle.fill").font(.caption.bold()).foregroundStyle(Palette.good)
@@ -136,7 +136,7 @@ struct TodayWidgetView: View {
                 ForEach(Array(later.prefix(limit))) { c in
                     HStack {
                         Circle().fill(c.color).frame(width: 7, height: 7)
-                        Text(c.name).font(.caption.weight(.medium)).lineLimit(1)
+                        Text(c.name).font(Typeface.serif(14, .semibold)).lineLimit(1)
                         Spacer()
                         DueLabel(due: data.nextDue(for: c), now: entry.date).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
@@ -148,7 +148,7 @@ struct TodayWidgetView: View {
                 HStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 2).fill(c.color).frame(width: 4)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(c.name).font(.subheadline.bold()).lineLimit(1)
+                        Text(c.name).font(Typeface.serif(16, .semibold)).lineLimit(1)
                         HStack(spacing: 4) {
                             Text(formatAmount(dose, c.unit))
                             if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded())) u") }
@@ -156,20 +156,20 @@ struct TodayWidgetView: View {
                                 Text("· \(s.short)")
                             }
                         }
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(Typeface.mono(10)).foregroundStyle(Palette.sub).lineLimit(1)
                     }
                     Spacer()
                     Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
                         Image(systemName: "checkmark").font(.caption.bold())
                     }
-                    .tint(c.color).foregroundStyle(.black)
+                    .tint(Palette.accent).foregroundStyle(Palette.background)
                     .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
                 }
                 .frame(maxHeight: 40)
             }
             Spacer(minLength: 0)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Palette.cream)
         .containerBackground(for: .widget) { Palette.background }
     }
 }
@@ -202,25 +202,25 @@ struct NextDoseView: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Circle().fill(c.color).frame(width: 8, height: 8)
-                Text(c.name).font(.caption.bold()).lineLimit(1)
+                Text(c.name).font(Typeface.mono(10)).lineLimit(1)
             }
             DueLabel(due: due, now: entry.date)
-                .font(.title3.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+                .font(Typeface.serif(30)).lineLimit(1).minimumScaleFactor(0.5)
             HStack(spacing: 4) {
                 Text(formatAmount(dose, c.unit))
                 if let units, c.syringe.showsUnits { Text("· \(Int(units.rounded()))u") }
             }
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(Typeface.mono(9)).foregroundStyle(Palette.sub)
             if let units, c.syringe.showsUnits {
                 SyringeView(units: units, capacity: c.syringe.units, color: c.color, showTicks: false).frame(height: 12)
             }
             Spacer(minLength: 0)
             Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
-                Label("Log", systemImage: "checkmark").font(.caption.bold()).frame(maxWidth: .infinity)
+                Label("Log", systemImage: "checkmark").font(Typeface.mono(11, bold: true)).frame(maxWidth: .infinity)
             }
-            .tint(c.color).foregroundStyle(.black).buttonStyle(.borderedProminent)
+            .tint(Palette.accent).foregroundStyle(Palette.background).buttonStyle(.borderedProminent)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Palette.cream)
     }
 
     private func circular(_ c: Compound) -> some View {
@@ -238,7 +238,7 @@ struct NextDoseView: View {
         let dose = c.dose(on: due ?? entry.date)
         let units = data.syringeUnits(for: c, dose: dose)
         return VStack(alignment: .leading, spacing: 1) {
-            Text(c.name).font(.headline).lineLimit(1)
+            Text(c.name).font(Typeface.serif(17, .semibold)).lineLimit(1)
             DueLabel(due: due, now: entry.date)
             Text("\(formatAmount(dose, c.unit))\(units.map { " · \(Int($0.rounded()))u" } ?? "")").font(.caption)
         }

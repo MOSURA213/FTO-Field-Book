@@ -6,7 +6,9 @@ struct InjectionSite: Identifiable, Hashable {
     let name: String
     let short: String
     let route: InjectionRoute
-    /// Position on the body map, 0...1 in each axis.
+    /// Muscle group in Anatomy.shapes this site sits on.
+    let muscle: String
+    /// Position in the 100 x 200 anatomy box.
     let x: Double
     let y: Double
     let front: Bool
@@ -14,32 +16,28 @@ struct InjectionSite: Identifiable, Hashable {
 
 enum Sites {
     static let all: [InjectionSite] = [
-        // IM, front
-        InjectionSite(id: "delt-l", name: "Left delt", short: "L Delt", route: .im, x: 0.30, y: 0.235, front: true),
-        InjectionSite(id: "delt-r", name: "Right delt", short: "R Delt", route: .im, x: 0.70, y: 0.235, front: true),
-        InjectionSite(id: "pec-l", name: "Left pec", short: "L Pec", route: .im, x: 0.41, y: 0.27, front: true),
-        InjectionSite(id: "pec-r", name: "Right pec", short: "R Pec", route: .im, x: 0.59, y: 0.27, front: true),
-        InjectionSite(id: "quad-l", name: "Left quad", short: "L Quad", route: .im, x: 0.40, y: 0.64, front: true),
-        InjectionSite(id: "quad-r", name: "Right quad", short: "R Quad", route: .im, x: 0.60, y: 0.64, front: true),
-        // IM, back
-        InjectionSite(id: "glute-l", name: "Left glute", short: "L Glute", route: .im, x: 0.42, y: 0.50, front: false),
-        InjectionSite(id: "glute-r", name: "Right glute", short: "R Glute", route: .im, x: 0.58, y: 0.50, front: false),
-        InjectionSite(id: "vg-l", name: "Left ventroglute", short: "L VG", route: .im, x: 0.34, y: 0.455, front: false),
-        InjectionSite(id: "vg-r", name: "Right ventroglute", short: "R VG", route: .im, x: 0.66, y: 0.455, front: false),
-        InjectionSite(id: "rdelt-l", name: "Left rear delt", short: "L R.Delt", route: .im, x: 0.30, y: 0.235, front: false),
-        InjectionSite(id: "rdelt-r", name: "Right rear delt", short: "R R.Delt", route: .im, x: 0.70, y: 0.235, front: false),
-        // SubQ, front
-        InjectionSite(id: "abd-ul", name: "Abdomen upper left", short: "Abd UL", route: .subq, x: 0.44, y: 0.37, front: true),
-        InjectionSite(id: "abd-ur", name: "Abdomen upper right", short: "Abd UR", route: .subq, x: 0.56, y: 0.37, front: true),
-        InjectionSite(id: "abd-ll", name: "Abdomen lower left", short: "Abd LL", route: .subq, x: 0.44, y: 0.43, front: true),
-        InjectionSite(id: "abd-lr", name: "Abdomen lower right", short: "Abd LR", route: .subq, x: 0.56, y: 0.43, front: true),
-        InjectionSite(id: "thigh-l", name: "Left thigh (SubQ)", short: "L Thigh", route: .subq, x: 0.42, y: 0.74, front: true),
-        InjectionSite(id: "thigh-r", name: "Right thigh (SubQ)", short: "R Thigh", route: .subq, x: 0.58, y: 0.74, front: true),
-        // SubQ, back
-        InjectionSite(id: "flank-l", name: "Left love handle", short: "L Flank", route: .subq, x: 0.37, y: 0.40, front: false),
-        InjectionSite(id: "flank-r", name: "Right love handle", short: "R Flank", route: .subq, x: 0.63, y: 0.40, front: false),
-        InjectionSite(id: "tri-l", name: "Back of left arm", short: "L Arm", route: .subq, x: 0.25, y: 0.32, front: false),
-        InjectionSite(id: "tri-r", name: "Back of right arm", short: "R Arm", route: .subq, x: 0.75, y: 0.32, front: false),
+        InjectionSite(id: "delt-l", name: "Left delt", short: "L Delt", route: .im, muscle: "FRONT_DELTOIDS", x: 75.4, y: 43.8, front: true),
+        InjectionSite(id: "pec-l", name: "Left pec", short: "L Pec", route: .im, muscle: "CHEST", x: 60.2, y: 49.9, front: true),
+        InjectionSite(id: "quad-l", name: "Left quad", short: "L Quad", route: .im, muscle: "QUADRICEPS", x: 71.5, y: 132.5, front: true),
+        InjectionSite(id: "thigh-l", name: "Left thigh (SubQ)", short: "L Thigh", route: .subq, muscle: "QUADRICEPS", x: 66.0, y: 113.8, front: true),
+        InjectionSite(id: "abd-ul", name: "Abdomen upper left", short: "Abd UL", route: .subq, muscle: "ABS", x: 54.7, y: 72.3, front: true),
+        InjectionSite(id: "abd-ll", name: "Abdomen lower left", short: "Abd LL", route: .subq, muscle: "ABS", x: 54.7, y: 90.3, front: true),
+        InjectionSite(id: "flank-l", name: "Left love handle", short: "L Flank", route: .subq, muscle: "OBLIQUES", x: 63.9, y: 68.0, front: true),
+        InjectionSite(id: "glute-l", name: "Left glute", short: "L Glute", route: .im, muscle: "GLUTEAL", x: 38.8, y: 114.8, front: false),
+        InjectionSite(id: "vg-l", name: "Left ventroglute", short: "L VG", route: .im, muscle: "GLUTEAL", x: 31.8, y: 107.8, front: false),
+        InjectionSite(id: "rdelt-l", name: "Left rear delt", short: "L R.Delt", route: .im, muscle: "BACK_DELTOIDS", x: 23.3, y: 45.0, front: false),
+        InjectionSite(id: "tri-l", name: "Back of left arm", short: "L Arm", route: .subq, muscle: "TRICEPS", x: 20.7, y: 63.2, front: false),
+        InjectionSite(id: "delt-r", name: "Right delt", short: "R Delt", route: .im, muscle: "FRONT_DELTOIDS", x: 24.3, y: 43.8, front: true),
+        InjectionSite(id: "pec-r", name: "Right pec", short: "R Pec", route: .im, muscle: "CHEST", x: 39.3, y: 49.9, front: true),
+        InjectionSite(id: "quad-r", name: "Right quad", short: "R Quad", route: .im, muscle: "QUADRICEPS", x: 39.7, y: 132.1, front: true),
+        InjectionSite(id: "thigh-r", name: "Right thigh (SubQ)", short: "R Thigh", route: .subq, muscle: "QUADRICEPS", x: 32.6, y: 114.6, front: true),
+        InjectionSite(id: "abd-ur", name: "Abdomen upper right", short: "Abd UR", route: .subq, muscle: "ABS", x: 45.0, y: 70.2, front: true),
+        InjectionSite(id: "abd-lr", name: "Abdomen lower right", short: "Abd LR", route: .subq, muscle: "ABS", x: 45.0, y: 88.2, front: true),
+        InjectionSite(id: "flank-r", name: "Right love handle", short: "R Flank", route: .subq, muscle: "OBLIQUES", x: 35.6, y: 68.1, front: true),
+        InjectionSite(id: "glute-r", name: "Right glute", short: "R Glute", route: .im, muscle: "GLUTEAL", x: 61.0, y: 114.7, front: false),
+        InjectionSite(id: "vg-r", name: "Right ventroglute", short: "R VG", route: .im, muscle: "GLUTEAL", x: 68.0, y: 107.7, front: false),
+        InjectionSite(id: "rdelt-r", name: "Right rear delt", short: "R R.Delt", route: .im, muscle: "BACK_DELTOIDS", x: 76.8, y: 44.8, front: false),
+        InjectionSite(id: "tri-r", name: "Back of right arm", short: "R Arm", route: .subq, muscle: "TRICEPS", x: 79.4, y: 63.3, front: false),
     ]
 
     static func site(_ id: String?) -> InjectionSite? {
@@ -58,8 +56,8 @@ enum SiteRest {
 
     var color: Color {
         switch self {
-        case .fresh: return Palette.good
-        case .resting: return Palette.warn
+        case .fresh: return Palette.cream
+        case .resting: return Color(hex: "7E8F82")
         case .sore: return Palette.bad
         }
     }

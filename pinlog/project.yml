@@ -7,7 +7,7 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "2.0"
+    MARKETING_VERSION: "2.1"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -26,6 +26,7 @@ targets:
         CFBundleDisplayName: Pinlog
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        UIAppFonts: [PinlogSerif-Medium.ttf, PinlogSerif-SemiBold.ttf, PinlogSerif-Italic.ttf, PinlogMono-Regular.ttf, PinlogMono-SemiBold.ttf]
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: Pinlog uses Face ID to keep your log private.
@@ -56,6 +57,7 @@ targets:
         CFBundleDisplayName: Pinlog
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        UIAppFonts: [PinlogSerif-Medium.ttf, PinlogSerif-SemiBold.ttf, PinlogSerif-Italic.ttf, PinlogMono-Regular.ttf, PinlogMono-SemiBold.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:

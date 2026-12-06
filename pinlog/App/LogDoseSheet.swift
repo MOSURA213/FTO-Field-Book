@@ -24,19 +24,19 @@ struct LogDoseSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("DOSE").font(.caption.bold()).foregroundStyle(.secondary)
+                        MonoLabel("dose")
                         HStack(alignment: .firstTextBaseline) {
                             TextField("Amount", value: $amount, format: .number)
                                 .keyboardType(.decimalPad)
-                                .font(.system(size: 40, weight: .bold, design: .rounded))
+                                .font(Typeface.serif(48, .semibold))
                                 .fixedSize()
-                            Text(c.unit.rawValue).font(.title3.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(c.unit.rawValue).font(Typeface.serif(22, .italic)).foregroundStyle(Palette.accent)
                             Spacer()
                             Stepper("", value: $amount, in: 0...10000, step: stepSize).labelsHidden()
                         }
                         if let units, c.syringe.showsUnits {
                             HStack {
-                                Text("Draw \(units.clean) units").font(.subheadline.bold())
+                                Text("draw \(units.clean) units").font(Typeface.mono(12, bold: true))
                                 Text("· \((units / 100).clean) mL").font(.subheadline).foregroundStyle(.secondary)
                                 Spacer()
                                 if units > c.syringe.units {
@@ -56,25 +56,21 @@ struct LogDoseSheet: View {
                     .card()
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("WHEN").font(.caption.bold()).foregroundStyle(.secondary)
+                        MonoLabel("when")
                         DatePicker("Time", selection: $date, in: ...Date.now.addingTimeInterval(3600))
                     }
                     .card()
 
                     if c.kind.isInjectable {
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Text("SITE").font(.caption.bold()).foregroundStyle(.secondary)
-                                Spacer()
-                                if let s = Sites.site(siteID) { Text(s.name).font(.subheadline.bold()) }
-                            }
+                            Text("Where to?").font(Typeface.serif(30))
                             BodyMapView(selected: $siteID, sites: data.candidateSites(for: c), suggested: data.suggestedSite(for: c)?.id)
                         }
                         .card()
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("NOTE").font(.caption.bold()).foregroundStyle(.secondary)
+                        MonoLabel("note")
                         TextField("PIP, batch, how you feel…", text: $note, axis: .vertical)
                     }
                     .card()
@@ -114,103 +110,102 @@ struct LogDoseSheet: View {
     }
 }
 
-/// Front/back body outline with tappable injection sites colored by how rested they are.
+/// Front and back anatomy (muscle shapes from react-body-highlighter) with the
+/// injection sites as tappable dots, colored by how rested each one is.
 struct BodyMapView: View {
     @EnvironmentObject var store: TrackerStore
     @Binding var selected: String?
     let sites: [InjectionSite]
     let suggested: String?
-    @State private var front = true
 
     var body: some View {
-        VStack(spacing: 10) {
-            Picker("", selection: $front) {
-                Text("Front").tag(true)
-                Text("Back").tag(false)
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                figure(front: true)
+                figure(front: false)
             }
-            .pickerStyle(.segmented)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 6)
+            .background(Palette.cardHigh.opacity(0.6), in: SoftCard(radius: 26, tucked: 8))
 
-            GeometryReader { geo in
-                let w = geo.size.width
-                let h = geo.size.height
-                ZStack {
-                    BodySilhouette().fill(Color.white.opacity(0.07))
-                    BodySilhouette().stroke(Color.white.opacity(0.2), lineWidth: 1)
-                    ForEach(sites.filter { $0.front == front }) { s in
-                        let rest = store.data.rest(of: s)
-                        let isSel = selected == s.id
-                        Button { selected = s.id } label: {
-                            ZStack {
-                                Circle().fill(rest.color.opacity(isSel ? 1 : 0.75)).frame(width: isSel ? 26 : 20, height: isSel ? 26 : 20)
-                                if isSel { Circle().stroke(.white, lineWidth: 2.5).frame(width: 30, height: 30) }
-                                if s.id == suggested && !isSel {
-                                    Circle().stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [3, 2])).frame(width: 28, height: 28)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .position(x: s.x * w, y: s.y * h)
-                    }
-                }
+            HStack(spacing: 12) {
+                legend(Palette.cream, "rested")
+                legend(Color(hex: "7E8F82"), "healing")
+                legend(Palette.bad, "recent")
+                legend(Palette.accent, "chosen")
             }
-            .aspectRatio(0.55, contentMode: .fit)
-            .frame(maxHeight: 380)
-            .frame(maxWidth: .infinity)
-
-            HStack(spacing: 14) {
-                legend(SiteRest.fresh)
-                legend(SiteRest.resting)
-                legend(SiteRest.sore)
-                HStack(spacing: 4) {
-                    Circle().stroke(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])).frame(width: 10, height: 10)
-                    Text("Suggested")
-                }
-            }
-            .font(.caption2).foregroundStyle(.secondary)
+            .font(Typeface.mono(10))
+            .foregroundStyle(Palette.sub)
 
             if let s = Sites.site(selected) {
                 let last = store.data.lastUse(of: s.id)
-                Text(last.map { "\(s.name) last used \($0.formatted(.relative(presentation: .named)))" } ?? "\(s.name) hasn't been used yet")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(s.name).font(Typeface.serif(24, .semibold))
+                    Spacer()
+                    Text(last.map { "used \($0.formatted(.relative(presentation: .named)))" } ?? "never used")
+                        .font(Typeface.mono(10)).foregroundStyle(Palette.sub)
+                }
             }
         }
-        .onAppear {
-            if let s = Sites.site(selected ?? suggested) { front = s.front }
-        }
     }
 
-    private func legend(_ r: SiteRest) -> some View {
-        HStack(spacing: 4) {
-            Circle().fill(r.color).frame(width: 8, height: 8)
-            Text(r.label)
+    private func figure(front: Bool) -> some View {
+        let candidates = sites.filter { $0.front == front }
+        return VStack(spacing: 4) {
+            GeometryReader { geo in
+                let scale = min(geo.size.width / 100, geo.size.height / 200)
+                let dx = (geo.size.width - 100 * scale) / 2
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(Anatomy.shapes.enumerated()).filter { $0.element.front == front }, id: \.offset) { item in
+                        let shape = item.element
+                        let fill = muscleFill(shape, candidates: candidates)
+                        Path { p in
+                            guard let first = shape.points.first else { return }
+                            p.move(to: CGPoint(x: dx + first.x * scale, y: first.y * scale))
+                            for pt in shape.points.dropFirst() { p.addLine(to: CGPoint(x: dx + pt.x * scale, y: pt.y * scale)) }
+                            p.closeSubpath()
+                        }
+                        .fill(fill)
+                    }
+                    ForEach(candidates) { s in
+                        let isSel = selected == s.id
+                        let size: CGFloat = isSel ? 22 : 15
+                        Button { selected = s.id } label: {
+                            ZStack {
+                                Circle().fill(isSel ? Palette.accent : store.data.rest(of: s).color)
+                                Circle().stroke(Palette.background, lineWidth: 2)
+                                if s.id == suggested && !isSel {
+                                    Circle().stroke(Palette.accent, lineWidth: 2).padding(-4)
+                                }
+                            }
+                            .frame(width: size, height: size)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(s.name)
+                        .position(x: dx + s.x * scale, y: s.y * scale)
+                    }
+                }
+            }
+            .aspectRatio(0.5, contentMode: .fit)
+            MonoLabel(front ? "front" : "back")
         }
+        .frame(maxWidth: .infinity)
     }
-}
 
-/// Simple, stylized human outline drawn in a unit box.
-struct BodySilhouette: Shape {
-    func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height
-        func r(_ x: Double, _ y: Double, _ rw: Double, _ rh: Double, _ corner: Double) -> Path {
-            Path(roundedRect: CGRect(x: rect.minX + x * w, y: rect.minY + y * h, width: rw * w, height: rh * h),
-                 cornerRadius: corner * w)
-        }
-        var p = Path()
-        // Head and neck
-        p.addEllipse(in: CGRect(x: rect.minX + 0.43 * w, y: rect.minY + 0.02 * h, width: 0.14 * w, height: 0.11 * h))
-        p.addPath(r(0.47, 0.12, 0.06, 0.04, 0.02))
-        // Torso
-        p.addPath(r(0.34, 0.16, 0.32, 0.33, 0.1))
-        // Hips
-        p.addPath(r(0.33, 0.43, 0.34, 0.12, 0.08))
-        // Arms
-        p.addPath(r(0.22, 0.18, 0.11, 0.32, 0.05))
-        p.addPath(r(0.67, 0.18, 0.11, 0.32, 0.05))
-        p.addPath(r(0.19, 0.48, 0.09, 0.14, 0.04))
-        p.addPath(r(0.72, 0.48, 0.09, 0.14, 0.04))
-        // Legs
-        p.addPath(r(0.34, 0.53, 0.145, 0.42, 0.06))
-        p.addPath(r(0.515, 0.53, 0.145, 0.42, 0.06))
-        return p
+    private func muscleFill(_ shape: MuscleShape, candidates: [InjectionSite]) -> Color {
+        let here = candidates.filter { $0.muscle == shape.muscle && sideOf($0) == shape.side }
+        if here.contains(where: { $0.id == selected }) { return Palette.accent.opacity(0.55) }
+        if !here.isEmpty { return Palette.cream.opacity(0.22) }
+        return Palette.cream.opacity(0.07)
+    }
+
+    private func sideOf(_ s: InjectionSite) -> String {
+        s.id.hasSuffix("l") ? "l" : "r"
+    }
+
+    private func legend(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 4) { Circle().fill(c).frame(width: 9, height: 9); Text(t) }
     }
 }

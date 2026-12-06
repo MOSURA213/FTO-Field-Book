@@ -33,28 +33,44 @@ struct TodayView: View {
             }
             .background(Palette.background)
             .toolbar(.hidden, for: .navigationBar)
+            .foregroundStyle(Palette.cream)
             .sheet(item: $logging) { c in LogDoseSheet(compound: c) }
             .sheet(isPresented: $addingCompound) { PresetPicker() }
         }
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month().day()).uppercased())
-                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Text(greeting).font(.largeTitle.bold())
-            }
-            Spacer()
-            Menu {
-                ForEach(data.activeCompounds) { c in
-                    Button(c.name) { logging = c }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                Spacer()
+                Menu {
+                    ForEach(data.activeCompounds) { c in Button(c.name) { logging = c } }
+                } label: {
+                    Image(systemName: "plus").font(.system(size: 15, weight: .semibold))
+                        .frame(width: 40, height: 40)
+                        .background(Palette.accent, in: Circle())
+                        .foregroundStyle(Palette.background)
                 }
-            } label: {
-                Image(systemName: "plus.circle.fill").font(.system(size: 30)).foregroundStyle(Palette.accent)
+                .accessibilityLabel("Log a dose")
             }
+            .font(Typeface.mono(11))
+            .foregroundStyle(Palette.sub)
+            Rectangle().fill(Palette.line).frame(height: 1).padding(.top, 8)
+            greetingText
+                .font(Typeface.serif(62))
+                .lineSpacing(-6)
+                .padding(.top, 18)
         }
         .padding(.top, 8)
+    }
+
+    private var greetingText: Text {
+        let due = data.dueToday().count
+        if data.activeCompounds.isEmpty { return Text("Pinlog") }
+        if due == 0 { return Text("All done ") + Text("today").font(Typeface.serif(62, .italic)).foregroundColor(Palette.accent) }
+        let lead = due == 1 ? "One dose " : "\(Typeface.number(due)) doses "
+        return Text(lead) + Text("today").font(Typeface.serif(62, .italic)).foregroundColor(Palette.accent)
     }
 
     private var greeting: String {
@@ -65,13 +81,27 @@ struct TodayView: View {
     }
 
     private var statsRow: some View {
-        HStack(spacing: 10) {
-            StatTile(title: "Adherence", value: data.adherence().map { "\(Int(($0 * 100).rounded()))%" } ?? "—",
-                     caption: "last 30 days", color: Palette.good)
-            StatTile(title: "Streak", value: "\(data.streakDays())", caption: "days on track", color: Palette.accent)
-            if let next = data.compoundsByDue.first(where: { !data.isDueToday($0) }), let due = data.nextDue(for: next) {
-                StatTile(title: "Next", value: due.relativeDayLabel, caption: next.name, color: next.color)
-            }
+        let next = data.compoundsByDue.first(where: { !data.isDueToday($0) })
+        return HStack(spacing: 0) {
+            stat("on time", data.adherence().map { "\(Int(($0 * 100).rounded()))%" } ?? "—")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Rectangle().fill(Palette.line).frame(width: 1)
+            stat("streak", "\(data.streakDays())d").padding(.leading, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Rectangle().fill(Palette.line).frame(width: 1)
+            stat("next", next.flatMap { data.nextDue(for: $0) }.map { $0.formatted(.dateTime.weekday(.abbreviated)) } ?? "—", italic: true)
+                .padding(.leading, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+    }
+
+    private func stat(_ label: String, _ value: String, italic: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            MonoLabel(label)
+            Text(value).font(Typeface.serif(34, italic ? .italic : .semibold)).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 
@@ -90,7 +120,7 @@ struct TodayView: View {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill").font(.title).foregroundStyle(Palette.good)
                 VStack(alignment: .leading) {
-                    Text("Nothing due today").font(.headline)
+                    Text("Nothing due today").font(Typeface.serif(24, .semibold))
                     Text("You're on schedule.").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -108,10 +138,10 @@ struct TodayView: View {
                     let due = data.nextDue(for: c)!
                     HStack {
                         Circle().fill(c.color).frame(width: 8, height: 8)
-                        Text(c.name).font(.subheadline.weight(.medium))
+                        Text(c.name).font(Typeface.serif(19, .semibold))
                         Spacer()
                         Text(formatAmount(c.dose(on: due), c.unit)).font(.subheadline).foregroundStyle(.secondary)
-                        Text(due.relativeDayLabel).font(.subheadline.weight(.semibold)).frame(minWidth: 80, alignment: .trailing)
+                        Text(due.relativeDayLabel).font(Typeface.serif(17, .italic)).frame(minWidth: 80, alignment: .trailing)
                     }
                     .padding(.vertical, 10)
                     if c.id != upcoming.last?.id { Divider().overlay(Palette.stroke) }
@@ -145,7 +175,7 @@ struct TodayView: View {
             ForEach(low) { c in
                 HStack {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warn)
-                    Text(c.name).font(.subheadline.weight(.medium))
+                    Text(c.name).font(Typeface.serif(19, .semibold))
                     Spacer()
                     Text("\(data.dosesLeft(for: c) ?? 0) doses left").font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -157,7 +187,7 @@ struct TodayView: View {
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "syringe.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
-            Text("Build your stack").font(.title3.bold())
+            Text("Build your stack").font(Typeface.serif(30))
             Text("Add what you run — pick from the library or make your own. Pinlog handles the schedule, syringe math, site rotation and levels.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { addingCompound = true } label: {
@@ -173,7 +203,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased()).font(.caption.weight(.bold)).foregroundStyle(.secondary).padding(.top, 4)
+        Text(text.lowercased()).font(Typeface.mono(11)).foregroundStyle(Palette.sub).padding(.top, 6)
     }
 }
 
@@ -185,9 +215,9 @@ struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            Text(value).font(.title3.bold().monospacedDigit()).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
-            Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            MonoLabel(title.lowercased())
+            Text(value).font(Typeface.serif(28, .semibold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+            Text(caption).font(Typeface.mono(9)).foregroundStyle(Palette.sub).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 12)
@@ -208,67 +238,64 @@ struct DoseCard: View {
         let dose = c.dose(on: due)
         let units = data.syringeUnits(for: c, dose: dose)
         let site = c.kind.isInjectable && c.rotateSites ? data.suggestedSite(for: c) : nil
+        let ink = Palette.background
 
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                ZStack {
-                    Circle().fill(c.color.opacity(0.18)).frame(width: 40, height: 40)
-                    Image(systemName: c.kind.symbol).foregroundStyle(c.color)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.name).font(.headline)
-                    HStack(spacing: 6) {
-                        Text(formatAmount(dose, c.unit)).font(.subheadline.weight(.semibold))
-                        if !c.titration.isEmpty { Pill(text: "Week \(c.currentWeek())", color: c.color) }
-                        if data.isOverdue(c) { Pill(text: "Overdue", color: Palette.bad) }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(c.name).font(Typeface.serif(36, .semibold)).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer()
-                Text(due.formatted(date: .omitted, time: .shortened))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text(due.formatted(date: .omitted, time: .shortened)).font(Typeface.mono(12, bold: true))
             }
-
+            Text(detailLine(c, dose: dose, units: units, site: site))
+                .font(Typeface.mono(11))
+                .foregroundStyle(Palette.cardHigh)
+                .padding(.top, 6)
+            if data.isOverdue(c) {
+                Text("overdue").font(Typeface.mono(10, bold: true)).foregroundStyle(Palette.bad).padding(.top, 4)
+            }
             if let units, c.syringe.showsUnits {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Draw").font(.caption).foregroundStyle(.secondary)
-                        Text("\(units.clean) units").font(.caption.weight(.bold))
-                        Text("· \((units / 100).clean) mL").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                    }
-                    SyringeView(units: units, capacity: c.syringe.units, color: c.color).frame(height: 26)
+                HStack(spacing: 12) {
+                    SyringeView(units: units, capacity: c.syringe.units, color: Palette.accent, track: Color(hex: "E3D3BC"))
+                        .frame(height: 14)
+                    (Text("\(Int(units.rounded()))").font(Typeface.serif(26, .semibold))
+                     + Text(" units").font(Typeface.serif(14, .italic)))
                 }
-            } else if let ml = data.concentration(for: c).map({ dose / $0 }), c.kind.isInjectable {
-                Text("Draw \(ml.clean) mL").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.top, 14)
             }
-
-            if let site {
-                HStack(spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse").foregroundStyle(c.color)
-                    Text("Next site: ").foregroundStyle(.secondary) + Text(site.name).bold()
-                    Spacer()
-                }
-                .font(.caption)
-            }
-
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button(action: onQuickLog) {
-                    Label("Log", systemImage: "checkmark").font(.subheadline.bold()).frame(maxWidth: .infinity)
+                    Text("Log dose").font(Typeface.mono(13, bold: true))
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(ink, in: Capsule())
+                        .foregroundStyle(Palette.cream)
                 }
-                .buttonStyle(.borderedProminent).tint(c.color).foregroundStyle(.black)
                 Button(action: onLog) {
-                    Label("Adjust", systemImage: "slider.horizontal.3").font(.subheadline).frame(maxWidth: .infinity)
+                    Text("Edit").font(Typeface.mono(12))
+                        .frame(minWidth: 70, minHeight: 50)
+                        .overlay(Capsule().stroke(ink, lineWidth: 1.5))
+                        .foregroundStyle(ink)
                 }
-                .buttonStyle(.bordered)
                 Menu {
                     Button("Skip this dose", systemImage: "forward.end", action: onSkip)
                 } label: {
-                    Image(systemName: "ellipsis").frame(width: 36, height: 32)
+                    Image(systemName: "ellipsis").frame(width: 44, height: 50).foregroundStyle(ink)
                 }
-                .buttonStyle(.bordered)
+                .accessibilityLabel("More")
             }
+            .buttonStyle(.plain)
+            .padding(.top, 16)
         }
-        .card()
+        .padding(20)
+        .foregroundStyle(ink)
+        .background(Palette.cream, in: SoftCard(radius: 30, tucked: 8))
+    }
+
+    private func detailLine(_ c: Compound, dose: Double, units: Double?, site: InjectionSite?) -> String {
+        var parts = [formatAmount(dose, c.unit)]
+        if let units { parts.append("\((units / 100).clean) mL") }
+        if let site { parts.append(site.name.lowercased()) }
+        if !c.titration.isEmpty { parts.append("week \(c.currentWeek())") }
+        return parts.joined(separator: " — ")
     }
 }
 
@@ -282,7 +309,7 @@ struct LoggedRow: View {
             Image(systemName: entry.isSkipped ? "forward.end.fill" : "checkmark.circle.fill")
                 .foregroundStyle(entry.isSkipped ? Color.secondary : (c?.color ?? .gray))
             VStack(alignment: .leading, spacing: 1) {
-                Text(c?.name ?? "Removed compound").font(.subheadline.weight(.medium))
+                Text(c?.name ?? "Removed compound").font(Typeface.serif(18, .semibold))
                 HStack(spacing: 4) {
                     if let site = Sites.site(entry.siteID) { Text(site.name) }
                     if let note = entry.note, !entry.isSkipped { Text("· \(note)") }
@@ -312,34 +339,43 @@ struct WeekStrip: View {
         let cal = Calendar.current
         let today = cal.startOfDay(for: .now)
         let days = (-3...3).map { cal.date(byAdding: .day, value: $0, to: today)! }
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             ForEach(days, id: \.self) { day in
                 let isSel = cal.isDate(day, inSameDayAs: selected)
                 let mark = store.data.dayMark(day)
                 Button { selected = day } label: {
-                    VStack(spacing: 6) {
-                        Text(day.formatted(.dateTime.weekday(.narrow))).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                        Text(day.formatted(.dateTime.day())).font(.subheadline.bold())
-                        Circle().fill(color(mark)).frame(width: 6, height: 6)
+                    VStack(spacing: 4) {
+                        Text(day.formatted(.dateTime.weekday(.narrow))).font(Typeface.mono(9))
+                        Text(day.formatted(.dateTime.day(.twoDigits))).font(Typeface.serif(22, .semibold))
+                        Text(symbol(mark)).font(.system(size: 9)).foregroundStyle(color(mark, isSel))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(isSel ? Palette.cardHigh : Palette.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(cal.isDateInToday(day) ? Palette.accent.opacity(0.7) : Palette.stroke))
+                    .frame(maxWidth: .infinity, minHeight: 70)
+                    .foregroundStyle(isSel ? Palette.background : Palette.cream)
+                    .background {
+                        if isSel { SoftCard(radius: 22, tucked: 6).fill(Palette.cream) }
+                        else if cal.isDateInToday(day) { SoftCard(radius: 22, tucked: 6).stroke(Palette.line) }
+                    }
                 }
                 .buttonStyle(.plain)
             }
         }
     }
 
-    private func color(_ m: TrackerData.DayMark) -> Color {
+    private func symbol(_ m: TrackerData.DayMark) -> String {
         switch m {
-        case .empty: return .clear
-        case .scheduled: return .white.opacity(0.35)
-        case .taken: return Palette.good
-        case .partial: return Palette.warn
+        case .empty: return " "
+        case .scheduled: return "·"
+        case .taken: return "●"
+        case .partial: return "◐"
+        case .missed: return "○"
+        }
+    }
+
+    private func color(_ m: TrackerData.DayMark, _ sel: Bool) -> Color {
+        switch m {
         case .missed: return Palette.bad
+        case .partial: return Palette.warn
+        default: return sel ? Palette.background : Palette.cream
         }
     }
 }

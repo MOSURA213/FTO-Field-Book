@@ -326,13 +326,16 @@ extension Color {
 }
 
 enum Palette {
-    static let background = Color(hex: "0E0E11")
-    static let card = Color(hex: "1A1A1F")
-    static let cardHigh = Color(hex: "24242B")
-    static let stroke = Color.white.opacity(0.06)
-    static let accent = Color(hex: "FF6A2B")
-    static let good = Color(hex: "5FD38D")
-    static let warn = Color(hex: "F5C542")
-    static let bad = Color(hex: "FF4D6D")
-    static let swatches = ["FF6A2B", "3DD6C6", "F5C542", "8C7CFF", "FF4D6D", "6CCB5F", "4DA3FF", "E0E0E0", "FF8AD8", "B08D57"]
+    static let background = Color(hex: "0F1F17")
+    static let card = Color(hex: "183326")
+    static let cardHigh = Color(hex: "22402F")
+    static let line = Color(hex: "3B5446")
+    static let stroke = Color(hex: "3B5446").opacity(0.7)
+    static let cream = Color(hex: "F6E9D7")
+    static let sub = Color(hex: "B7C2B9")
+    static let accent = Color(hex: "F2836B")
+    static let good = Color(hex: "F6E9D7")
+    static let warn = Color(hex: "E8B04A")
+    static let bad = Color(hex: "D9573B")
+    static let swatches = ["F2836B", "E8B04A", "F6E9D7", "D9573B", "7FB7C9", "9FC9A0", "C9A0DC", "FF8A5B", "B08D57", "7E8F82"]
 }
