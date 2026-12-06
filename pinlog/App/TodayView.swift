@@ -193,7 +193,7 @@ struct TodayView: View {
         VStack(spacing: 14) {
             Image(systemName: "syringe.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
             Text("Build your stack").font(Typeface.serif(30))
-            Text("Add what you run — pick from the library or make your own. Apsis handles the schedule, syringe math, site rotation and levels.")
+            Text("Add a compound to start.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { addingCompound = true } label: {
                 Label("Add compound", systemImage: "plus").frame(maxWidth: .infinity)
@@ -292,12 +292,6 @@ struct DoseCard: View {
                 SyringeView(units: units, capacity: c.syringe.units, color: Palette.accent, track: Palette.tint)
                     .frame(height: 16)
                     .padding(.top, 14)
-                if let conc = data.concentration(for: c) {
-                    Text("\(formatAmount(dose, c.unit)) ÷ \(conc.clean) \(c.unit.rawValue)/ML = \((dose / conc).threeDecimal) ML".uppercased())
-                        .font(Typeface.label(9, bold: false)).tracking(0.6)
-                        .foregroundStyle(Palette.sub)
-                        .padding(.top, 8)
-                }
             }
             Button(action: onQuickLog) {
                 HStack {

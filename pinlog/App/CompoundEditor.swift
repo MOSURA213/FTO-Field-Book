@@ -32,8 +32,6 @@ struct CompoundEditor: View {
                     Section {
                         Toggle("Active", isOn: $c.isActive)
                         Button("Delete compound and history", role: .destructive) { confirmDelete = true }
-                    } footer: {
-                        Text("Turn off Active to pause it and keep its history.")
                     }
                 }
             }
@@ -140,10 +138,6 @@ struct CompoundEditor: View {
             }
         } header: {
             Text("Schedule")
-        } footer: {
-            Text(c.schedule.kind == .interval
-                 ? "The next dose is counted from the last one you log. Cycling: leave on/off at 0 to run continuously."
-                 : "Cycling: leave on/off at 0 to run continuously.")
         }
     }
 
@@ -167,10 +161,6 @@ struct CompoundEditor: View {
             }
         } header: {
             Text("Dose steps")
-        } footer: {
-            Text(c.titration.isEmpty
-                 ? "Optional. For step-up dosing, add steps and Apsis switches the dose automatically by week (counted from the start date)."
-                 : "This week (week \(c.currentWeek())): \(formatAmount(c.dose(on: .now), c.unit)). Swipe a step to remove it.")
         }
     }
 
@@ -204,8 +194,6 @@ struct CompoundEditor: View {
             }
         } header: {
             Text("Injection")
-        } footer: {
-            Text("Concentration is per mL, not the vial size: a 30 mg vial mixed with 2 mL water is 15 mg/mL. Adding the vial on the Vials tab works this out for you and overrides this field.")
         }
     }
 
@@ -227,8 +215,6 @@ struct CompoundEditor: View {
             }
         } header: {
             Text("Level estimate")
-        } footer: {
-            Text("Used only to draw the estimated curve on Insights. Leave half-life at 0 to skip it.")
         }
     }
 
@@ -267,8 +253,6 @@ struct SitePicker: View {
                         }
                     }
                 }
-            } footer: {
-                Text("Choose none to rotate through every \(route.short) site.")
             }
         }
         .navigationTitle("Sites")

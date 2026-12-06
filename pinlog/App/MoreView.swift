@@ -23,8 +23,6 @@ struct MoreView: View {
                     Stepper("Low stock warning at \(s.lowStockDoses) doses", value: binding(\.lowStockDoses), in: 0...20)
                 } header: {
                     Text("Reminders")
-                } footer: {
-                    Text("Reminders show the dose, syringe units and next site, with Log and Skip buttons right on the notification.")
                 }
 
                 Section {
@@ -68,12 +66,10 @@ struct MoreView: View {
                     }
                 } header: {
                     Text("Data")
-                } footer: {
-                    Text("Everything stays on this phone. There's no account and no server.")
                 }
 
                 Section {
-                    Text("Apsis is a personal log. Level curves are rough estimates from the numbers you enter, not medical advice or lab values.")
+                    Text("Levels are estimates, not lab values.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

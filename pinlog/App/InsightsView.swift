@@ -44,7 +44,7 @@ struct LevelsPanel: View {
         let withHL = data.compounds.filter { $0.halfLifeHours > 0 && ($0.isActive || !data.doses(for: $0).isEmpty) }
         VStack(alignment: .leading, spacing: 14) {
             if withHL.isEmpty {
-                Text("Add a half-life to a compound (or pick one from the library) to see its estimated curve.")
+                Text("Add a half-life to see levels.")
                     .foregroundStyle(.secondary).card()
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -72,8 +72,6 @@ struct LevelsPanel: View {
                     SingleLevelChart(compound: c, rangeDays: rangeDays)
                 }
 
-                Text("Estimated with a one-compartment model from your logged doses, the half-life and the time to peak. The dashed part assumes you stay on schedule. Bloodwork is the real measurement.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -217,7 +215,6 @@ struct StackChart: View {
         }
 
         VStack(alignment: .leading, spacing: 10) {
-            Text("Each compound as % of its own peak in this range").font(.caption).foregroundStyle(.secondary)
             Chart {
                 ForEach(series) { item in
                     ForEach(item.points) { p in
@@ -381,7 +378,7 @@ struct BodyPanel: View {
                     .chartYScale(domain: .automatic(includesZero: false))
                     .frame(height: 180)
                 } else {
-                    Text("Log weight in a couple of check-ins to see the trend.").font(.caption).foregroundStyle(.secondary)
+                    Text("No weight logged yet.").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .card()
@@ -538,7 +535,7 @@ struct LabsPanel: View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
 
             if markers.isEmpty {
-                Text("Log bloodwork to chart it over time — total T, E2, hematocrit, lipids and more.")
+                Text("No bloodwork yet.")
                     .foregroundStyle(.secondary).card()
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {

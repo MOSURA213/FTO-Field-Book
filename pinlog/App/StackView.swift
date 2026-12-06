@@ -11,7 +11,7 @@ struct StackView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     if data.compounds.isEmpty {
-                        Text("No compounds yet. Tap + to add one from the library or make your own.")
+                        Text("No compounds yet.")
                             .foregroundStyle(.secondary).card()
                     }
                     let active = data.compounds.filter(\.isActive)
@@ -134,10 +134,6 @@ struct PresetPicker: View {
                             }
                         }
                     }
-                }
-                Section {
-                    Text("Half-life and time-to-peak values are typical published estimates, used only for the level chart. Edit them to whatever you go by.")
-                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .searchable(text: $search, prompt: "Search compounds")

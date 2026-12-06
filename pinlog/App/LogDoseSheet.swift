@@ -37,7 +37,7 @@ struct LogDoseSheet: View {
                                     .lineLimit(1).minimumScaleFactor(0.4)
                                     .contentTransition(.numericText(value: units))
                                     .animation(.snappy, value: units)
-                                Text("UNITS ON A U-100 SYRINGE")
+                                Text("UNITS")
                                     .font(Typeface.label(10)).tracking(1.2)
                             }
                             Spacer(minLength: 0)
@@ -66,12 +66,10 @@ struct LogDoseSheet: View {
                             }
                             SyringeView(units: units, capacity: c.syringe.units, color: Typeface.isPrint ? Palette.accent : c.color, track: Typeface.isPrint ? Palette.tint : Color.white.opacity(0.12)).frame(height: 34)
                         } else if c.kind.isInjectable {
-                            Text("Add a vial or concentration to see how much to draw.")
+                            Text("Add a concentration to see units.")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         if let conc = data.concentration(for: c), c.kind.isInjectable {
-                            Text("\(formatAmount(amount, c.unit)) ÷ \(conc.clean) \(c.unit.rawValue)/mL = \((amount / conc).threeDecimal) mL × 100 = \((amount / conc * 100).oneDecimal) units")
-                                .font(Typeface.mono(10)).foregroundStyle(Palette.sub)
                         }
                         if let v = data.activeVial(for: c) {
                             Text("From vial \(v.label.isEmpty ? "opened \(v.openedDate.formatted(date: .abbreviated, time: .omitted))" : v.label) · \(formatAmount(v.remainingAmount, c.unit)) left")

@@ -26,7 +26,7 @@ struct VialsView: View {
 
                     let injectables = data.compounds.filter { c in c.kind != .oral || data.vials.contains(where: { v in v.compoundID == c.id }) }
                     if injectables.isEmpty {
-                        Text("Add compounds to your stack, then track vials here.").foregroundStyle(.secondary).card()
+                        Text("No vials yet.").foregroundStyle(.secondary).card()
                     }
                     ForEach(injectables) { c in
                         CompoundInventory(compound: c, onAdd: { addingFor = c })
@@ -173,11 +173,6 @@ struct AddVialSheet: View {
                         row("Volume", $volume, "mL")
                     }
                     if existing != nil { row("Remaining", $remaining, c.unit.rawValue) }
-                } footer: {
-                    if let conc = currentConc, conc > 0 {
-                        let dose = c.dose(on: .now)
-                        Text("\(conc.clean) \(c.unit.rawValue)/mL · \(formatAmount(dose, c.unit)) = \((dose / conc * 100).clean) units (\((dose / conc).clean) mL) · about \(Int((total / max(dose, 0.0001)).rounded(.down))) doses")
-                    }
                 }
                 Section {
                     TextField("Label (optional)", text: $label)
