@@ -92,6 +92,14 @@ jobs:
             -archivePath "$RUNNER_TEMP/Koyomi.xcarchive" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NO" \
             "${AUTH[@]}" archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          if grep -q "Build input file cannot be found" archive.log; then
+            echo "Provisioning profile was still being written; archiving again"
+            xcodebuild -project Koyomi.xcodeproj -scheme Koyomi -configuration Release \
+              -sdk iphoneos -destination 'generic/platform=iOS' \
+              -archivePath "$RUNNER_TEMP/Koyomi.xcarchive" \
+              DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NO" \
+              "${AUTH[@]}" archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          fi
           grep -q "ARCHIVE SUCCEEDED" archive.log
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
