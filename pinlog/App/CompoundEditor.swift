@@ -169,7 +169,7 @@ struct CompoundEditor: View {
             Text("Dose steps")
         } footer: {
             Text(c.titration.isEmpty
-                 ? "Optional. For step-up dosing, add steps and Pinlog switches the dose automatically by week (counted from the start date)."
+                 ? "Optional. For step-up dosing, add steps and Apsis switches the dose automatically by week (counted from the start date)."
                  : "This week (week \(c.currentWeek())): \(formatAmount(c.dose(on: .now), c.unit)). Swipe a step to remove it.")
         }
     }

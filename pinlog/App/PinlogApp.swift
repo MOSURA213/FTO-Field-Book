@@ -144,7 +144,7 @@ struct LockView: View {
             Palette.background.ignoresSafeArea()
             VStack(spacing: 16) {
                 Image(systemName: "lock.fill").font(.system(size: 40)).foregroundStyle(Palette.accent)
-                Text("Pinlog is locked").font(Typeface.serif(30))
+                Text("Apsis is locked").font(Typeface.serif(30))
                 Button("Unlock") { authenticate() }.buttonStyle(.borderedProminent)
                 if failed { Text("Couldn't verify. Try again.").font(.caption).foregroundStyle(.secondary) }
             }
@@ -156,7 +156,7 @@ struct LockView: View {
         let ctx = LAContext()
         var err: NSError?
         guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else { onUnlock(); return }
-        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Pinlog") { ok, _ in
+        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock Apsis") { ok, _ in
             DispatchQueue.main.async { if ok { onUnlock() } else { failed = true } }
         }
     }

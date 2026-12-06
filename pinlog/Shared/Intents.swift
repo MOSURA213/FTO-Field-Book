@@ -48,7 +48,7 @@ struct LogDoseIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         var data = TrackerFile.load()
         guard let uuid = UUID(uuidString: compound.id), let c = data.compound(uuid) else {
-            return .result(dialog: "That compound isn't in Pinlog anymore.")
+            return .result(dialog: "That compound isn't in Apsis anymore.")
         }
         data.log(compoundID: uuid)
         TrackerFile.save(data)

@@ -188,7 +188,7 @@ struct NextDoseView: View {
                 default: small(c)
                 }
             } else {
-                Text("Add a compound in Pinlog").font(.caption)
+                Text("Add a compound in Apsis").font(.caption)
             }
         }
         .containerBackground(for: .widget) { Palette.background }

@@ -48,7 +48,7 @@ struct MoreView: View {
                 }
 
                 Section {
-                    Text("Pinlog is a personal log. Level curves are rough estimates from the numbers you enter, not medical advice or lab values.")
+                    Text("Apsis is a personal log. Level curves are rough estimates from the numbers you enter, not medical advice or lab values.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -158,7 +158,7 @@ enum Exporter {
             let note = "energy \(ci.energy ?? 0); mood \(ci.mood ?? 0); libido \(ci.libido ?? 0); sleep \(ci.sleep ?? 0); \(ci.sides.joined(separator: " / ")); \(ci.note)"
             lines.append(["checkin", iso.string(from: ci.date), "", ci.weight?.clean ?? "", data.settings.weightUnit, "", esc(note)].joined(separator: ","))
         }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Pinlog export \(Date.now.formatted(.iso8601.year().month().day())).csv")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Apsis export \(Date.now.formatted(.iso8601.year().month().day())).csv")
         do {
             try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
             return url

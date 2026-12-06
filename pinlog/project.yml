@@ -7,7 +7,7 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "2.1"
+    MARKETING_VERSION: "2.2"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
@@ -23,13 +23,13 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Pinlog
+        CFBundleDisplayName: Apsis
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         UIAppFonts: [PinlogSerif-Medium.ttf, PinlogSerif-SemiBold.ttf, PinlogSerif-Italic.ttf, PinlogMono-Regular.ttf, PinlogMono-SemiBold.ttf]
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
-        NSFaceIDUsageDescription: Pinlog uses Face ID to keep your log private.
+        NSFaceIDUsageDescription: Apsis uses Face ID to keep your log private.
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     entitlements:
@@ -54,7 +54,7 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: Pinlog
+        CFBundleDisplayName: Apsis
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         UIAppFonts: [PinlogSerif-Medium.ttf, PinlogSerif-SemiBold.ttf, PinlogSerif-Italic.ttf, PinlogMono-Regular.ttf, PinlogMono-SemiBold.ttf]

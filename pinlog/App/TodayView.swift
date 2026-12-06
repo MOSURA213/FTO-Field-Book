@@ -67,7 +67,7 @@ struct TodayView: View {
 
     private var greetingText: Text {
         let due = data.dueToday().count
-        if data.activeCompounds.isEmpty { return Text("Pinlog") }
+        if data.activeCompounds.isEmpty { return Text("Apsis") }
         if due == 0 { return Text("All done ") + Text("today").font(Typeface.serif(62, .italic)).foregroundColor(Palette.accent) }
         let lead = due == 1 ? "One dose " : "\(Typeface.number(due)) doses "
         return Text(lead) + Text("today").font(Typeface.serif(62, .italic)).foregroundColor(Palette.accent)
@@ -75,7 +75,7 @@ struct TodayView: View {
 
     private var greeting: String {
         let due = data.dueToday().count
-        if data.activeCompounds.isEmpty { return "Pinlog" }
+        if data.activeCompounds.isEmpty { return "Apsis" }
         if due == 0 { return "All done" }
         return due == 1 ? "1 dose today" : "\(due) doses today"
     }
@@ -188,7 +188,7 @@ struct TodayView: View {
         VStack(spacing: 14) {
             Image(systemName: "syringe.fill").font(.system(size: 44)).foregroundStyle(Palette.accent)
             Text("Build your stack").font(Typeface.serif(30))
-            Text("Add what you run — pick from the library or make your own. Pinlog handles the schedule, syringe math, site rotation and levels.")
+            Text("Add what you run — pick from the library or make your own. Apsis handles the schedule, syringe math, site rotation and levels.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button { addingCompound = true } label: {
                 Label("Add compound", systemImage: "plus").frame(maxWidth: .infinity)
