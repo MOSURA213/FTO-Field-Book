@@ -70,8 +70,8 @@ struct Masthead: View {
     var right: String
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("KOYOMI").font(Face.wide(15)).tracking(3).foregroundStyle(Ink.sumi)
-            Text("暦").font(Face.jp(13)).foregroundStyle(Ink.vermilion)
+            Text("NAGORI").font(Face.wide(15)).tracking(3).foregroundStyle(Ink.sumi)
+            Text("名残").font(Face.jp(13)).foregroundStyle(Ink.vermilion)
             Spacer()
             Caps(right)
         }
