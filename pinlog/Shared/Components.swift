@@ -11,9 +11,11 @@ struct SyringeView: View {
     var body: some View {
         GeometryReader { geo in
             let fill = min(max(units / max(capacity, 1), 0), 1)
+            let shape = Typeface.isPrint ? AnyShape(RoundedRectangle(cornerRadius: 2)) : AnyShape(Capsule())
             ZStack(alignment: .trailing) {
-                Capsule().fill(track)
-                Capsule().fill(color).frame(width: max(geo.size.height, geo.size.width * fill))
+                shape.fill(track)
+                shape.fill(color).frame(width: max(geo.size.height, geo.size.width * fill))
+                    .animation(.snappy, value: fill)
                 if showTicks {
                     HStack(spacing: 0) {
                         ForEach(0..<9) { i in

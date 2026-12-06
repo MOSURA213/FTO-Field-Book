@@ -1,0 +1,3 @@
+Anybody (c) The Anybody Project Authors (github.com/Etcetera-Type-Co/Anybody), SIL Open Font License 1.1. Instanced and renamed as Apsis Display / Apsis Label (Reserved Font Name not used).
+Noto Sans CJK JP (c) Google / Adobe, SIL Open Font License 1.1. Subset and renamed as Apsis JP.
+Full license: https://openfontlicense.org

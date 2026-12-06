@@ -125,12 +125,27 @@ struct TodayWidgetView: View {
         let later = data.compoundsByDue.filter { !data.isDueToday($0, now: entry.date) && data.nextDue(for: $0) != nil }
 
         VStack(alignment: .leading, spacing: 8) {
+            if Typeface.isPrint {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(due.count)").font(Typeface.display(38)).foregroundStyle(Palette.accent)
+                    Text(due.isEmpty ? "ALL DONE." : (due.count == 1 ? "DOSE TODAY." : "DOSES TODAY.")).font(Typeface.display(20))
+                    Spacer()
+                    if !logged.isEmpty {
+                        Text("済 \(logged.count)").font(Typeface.jp(11))
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(Palette.second, in: RoundedRectangle(cornerRadius: 2))
+                            .foregroundStyle(Palette.background)
+                    }
+                    Text("本日").font(Typeface.jp(11)).foregroundStyle(Palette.accent)
+                }
+            } else {
             HStack {
                 (Text(due.isEmpty ? "All done " : "\(Typeface.number(due.count)) ") + Text("today").font(Typeface.serif(22, .italic)).foregroundColor(Palette.accent)).font(Typeface.serif(22))
                 Spacer()
                 if !logged.isEmpty {
                     Label("\(logged.count)", systemImage: "checkmark.circle.fill").font(.caption.bold()).foregroundStyle(Palette.good)
                 }
+            }
             }
             if due.isEmpty {
                 ForEach(Array(later.prefix(limit))) { c in
@@ -146,9 +161,9 @@ struct TodayWidgetView: View {
                 let dose = c.dose(on: entry.date)
                 let units = data.syringeUnits(for: c, dose: dose)
                 HStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 2).fill(c.color).frame(width: 4)
+                    if !Typeface.isPrint { RoundedRectangle(cornerRadius: 2).fill(c.color).frame(width: 4) }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(c.name).font(Typeface.serif(16, .semibold)).lineLimit(1)
+                        Text(Typeface.isPrint ? c.name.uppercased() : c.name).font(Typeface.serif(16, .semibold)).lineLimit(1)
                         HStack(spacing: 4) {
                             Text(formatAmount(dose, c.unit))
                             if let units, c.syringe.showsUnits { Text("· \(units.oneDecimal) u") }
@@ -159,11 +174,15 @@ struct TodayWidgetView: View {
                         .font(Typeface.mono(10)).foregroundStyle(Palette.sub).lineLimit(1)
                     }
                     Spacer()
+                    if Typeface.isPrint, let units, c.syringe.showsUnits {
+                        Text(units.oneDecimal).font(Typeface.display(24)).foregroundStyle(Palette.accent)
+                    }
                     Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
                         Image(systemName: "checkmark").font(.caption.bold())
                     }
                     .tint(Palette.accent).foregroundStyle(Palette.background)
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.circle)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(Typeface.isPrint ? ButtonBorderShape.roundedRectangle(radius: 3) : ButtonBorderShape.circle)
                 }
                 .frame(maxHeight: 40)
             }
@@ -201,8 +220,8 @@ struct NextDoseView: View {
         let units = data.syringeUnits(for: c, dose: dose)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
-                Circle().fill(c.color).frame(width: 8, height: 8)
-                Text(c.name).font(Typeface.mono(10)).lineLimit(1)
+                if !Typeface.isPrint { Circle().fill(c.color).frame(width: 8, height: 8) }
+                Text(Typeface.isPrint ? c.name.uppercased() : c.name).font(Typeface.mono(10)).tracking(Typeface.isPrint ? 1 : 0).lineLimit(1)
             }
             DueLabel(due: due, now: entry.date)
                 .font(Typeface.serif(30)).lineLimit(1).minimumScaleFactor(0.5)
@@ -212,13 +231,15 @@ struct NextDoseView: View {
             }
             .font(Typeface.mono(9)).foregroundStyle(Palette.sub)
             if let units, c.syringe.showsUnits {
-                SyringeView(units: units, capacity: c.syringe.units, color: c.color, showTicks: false).frame(height: 12)
+                SyringeView(units: units, capacity: c.syringe.units, color: Typeface.isPrint ? Palette.accent : c.color,
+                            showTicks: false, track: Typeface.isPrint ? Palette.tint : Color.white.opacity(0.12)).frame(height: 12)
             }
             Spacer(minLength: 0)
             Button(intent: LogDoseIntent(compoundID: c.id.uuidString, name: c.name)) {
-                Label("Log", systemImage: "checkmark").font(Typeface.mono(11, bold: true)).frame(maxWidth: .infinity)
+                Label(Typeface.isPrint ? "LOG" : "Log", systemImage: "checkmark").font(Typeface.mono(11, bold: true)).frame(maxWidth: .infinity)
             }
             .tint(Palette.accent).foregroundStyle(Palette.background).buttonStyle(.borderedProminent)
+            .buttonBorderShape(Typeface.isPrint ? ButtonBorderShape.roundedRectangle(radius: 3) : ButtonBorderShape.capsule)
         }
         .foregroundStyle(Palette.cream)
     }

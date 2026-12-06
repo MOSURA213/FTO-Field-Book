@@ -4,7 +4,7 @@ import UserNotifications
 struct MoreView: View {
     @EnvironmentObject var store: TrackerStore
     @State private var exportURL: URL?
-    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.darkroom.rawValue
+    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.sumi.rawValue
 
     var body: some View {
         let s = store.data.settings
@@ -32,7 +32,7 @@ struct MoreView: View {
                         Button { themeRaw = th.rawValue } label: {
                             HStack(spacing: 12) {
                                 HStack(spacing: 3) {
-                                    ForEach([th.colors.bg, th.colors.card, th.colors.ink, th.colors.accent], id: \.self) { hex in
+                                    ForEach([th.colors.bg, th.colors.ink, th.colors.accent, th.colors.second], id: \.self) { hex in
                                         Circle().fill(Color(hex: hex)).frame(width: 16, height: 16)
                                             .overlay(Circle().stroke(Color.white.opacity(0.2)))
                                     }

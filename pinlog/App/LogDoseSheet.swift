@@ -23,6 +23,27 @@ struct LogDoseSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let units, c.syringe.showsUnits {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(spacing: 6) {
+                                VerticalJP(text: "吸引量", size: 14)
+                                Text("DRAW").font(Typeface.label(8)).tracking(1.4).foregroundStyle(Palette.sub)
+                            }
+                            .padding(.top, 10)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(units.oneDecimal)
+                                    .font(Typeface.display(150))
+                                    .foregroundStyle(Palette.second)
+                                    .lineLimit(1).minimumScaleFactor(0.4)
+                                    .contentTransition(.numericText(value: units))
+                                    .animation(.snappy, value: units)
+                                Text("UNITS ON A U-100 SYRINGE")
+                                    .font(Typeface.label(10)).tracking(1.2)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         MonoLabel("dose")
                         HStack(alignment: .firstTextBaseline) {
@@ -43,7 +64,7 @@ struct LogDoseSheet: View {
                                     Pill(text: "More than one syringe", color: Palette.warn)
                                 }
                             }
-                            SyringeView(units: units, capacity: c.syringe.units, color: c.color).frame(height: 34)
+                            SyringeView(units: units, capacity: c.syringe.units, color: Typeface.isPrint ? Palette.accent : c.color, track: Typeface.isPrint ? Palette.tint : Color.white.opacity(0.12)).frame(height: 34)
                         } else if c.kind.isInjectable {
                             Text("Add a vial or concentration to see how much to draw.")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -67,7 +88,7 @@ struct LogDoseSheet: View {
 
                     if c.kind.isInjectable {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Where to?").font(Typeface.serif(30))
+                            Text(Typeface.isPrint ? "WHERE TO?" : "Where to?").font(Typeface.serif(30))
                             BodyMapView(selected: $siteID, sites: data.candidateSites(for: c), suggested: data.suggestedSite(for: c)?.id)
                         }
                         .card()
@@ -96,6 +117,7 @@ struct LogDoseSheet: View {
                     }
                     .bold()
                     .disabled(amount <= 0)
+                    .sensoryFeedback(.success, trigger: store.data.doses.count)
                 }
             }
             .onAppear {

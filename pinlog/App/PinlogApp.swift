@@ -10,12 +10,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         Reminders.registerCategories()
+        ThemeStore.migrateToPrint()
         Self.styleChrome()
         return true
     }
 
     static func styleChrome() {
-        let t = ThemeStore.current.colors
+        let theme = ThemeStore.current
+        let t = theme.colors
+        let bigName = theme.isPrint ? "ApsisDisplay-Heavy" : "PinlogSerif-Medium"
+        let smallName = theme.isPrint ? "ApsisLabel-Bold" : "PinlogSerif-SemiBold"
+        let tabName = theme.isPrint ? "ApsisLabel-Bold" : "PinlogMono-Regular"
         let cream = UIColor(hex: t.ink)
         let sub = UIColor(hex: t.sub)
         let accent = UIColor(hex: t.accent)
@@ -24,10 +29,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let nav = UINavigationBarAppearance()
         nav.configureWithTransparentBackground()
         nav.backgroundColor = bg
-        if let big = UIFont(name: "PinlogSerif-Medium", size: 40) {
+        if let big = UIFont(name: bigName, size: theme.isPrint ? 44 : 40) {
             nav.largeTitleTextAttributes = [.font: big, .foregroundColor: cream]
         }
-        if let small = UIFont(name: "PinlogSerif-SemiBold", size: 18) {
+        if let small = UIFont(name: smallName, size: theme.isPrint ? 14 : 18) {
             nav.titleTextAttributes = [.font: small, .foregroundColor: cream]
         }
         UINavigationBar.appearance().standardAppearance = nav
@@ -37,13 +42,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let tab = UITabBarAppearance()
         tab.configureWithOpaqueBackground()
         tab.backgroundColor = bg
-        tab.shadowColor = UIColor(hex: t.line)
-        if let mono = UIFont(name: "PinlogMono-Regular", size: 10) {
+        tab.shadowColor = theme.isPrint ? .clear : UIColor(hex: t.line)
+        if let mono = UIFont(name: tabName, size: theme.isPrint ? 11 : 10) {
             for item in [tab.stackedLayoutAppearance, tab.inlineLayoutAppearance, tab.compactInlineLayoutAppearance] {
                 item.normal.titleTextAttributes = [.font: mono, .foregroundColor: sub]
                 item.selected.titleTextAttributes = [.font: mono, .foregroundColor: accent]
                 item.normal.iconColor = sub
                 item.selected.iconColor = accent
+                if theme.isPrint {
+                    item.normal.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -14)
+                    item.selected.titlePositionAdjustment = UIOffset(horizontal: 0, vertical: -14)
+                }
             }
         }
         UITabBar.appearance().standardAppearance = tab
@@ -73,7 +82,7 @@ struct PinlogApp: App {
     @StateObject private var store = TrackerStore()
     @Environment(\.scenePhase) private var scenePhase
     @State private var locked = true
-    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.darkroom.rawValue
+    @AppStorage(ThemeStore.key, store: ThemeStore.defaults) private var themeRaw = AppTheme.sumi.rawValue
 
     var body: some Scene {
         WindowGroup {
@@ -85,7 +94,7 @@ struct PinlogApp: App {
                     LockView { locked = false }
                 }
             }
-            .preferredColorScheme(.dark)
+            .preferredColorScheme((AppTheme(rawValue: themeRaw) ?? .sumi).isLight ? .light : .dark)
             .tint(Palette.accent)
             .background(Palette.background.ignoresSafeArea())
             .onChange(of: themeRaw) { _, _ in
@@ -135,11 +144,20 @@ struct PinlogShortcuts: AppShortcutsProvider {
 struct RootView: View {
     var body: some View {
         TabView {
-            TodayView().tabItem { Label("Today", systemImage: "sun.max.fill") }
-            StackView().tabItem { Label("Stack", systemImage: "square.stack.3d.up.fill") }
-            InsightsView().tabItem { Label("Insights", systemImage: "chart.xyaxis.line") }
-            VialsView().tabItem { Label("Vials", systemImage: "testtube.2") }
-            MoreView().tabItem { Label("More", systemImage: "ellipsis.circle.fill") }
+            TodayView().tabItem { tab("Today", "sun.max.fill") }
+            StackView().tabItem { tab("Stack", "square.stack.3d.up.fill") }
+            InsightsView().tabItem { tab("Levels", "chart.xyaxis.line") }
+            VialsView().tabItem { tab("Vials", "testtube.2") }
+            MoreView().tabItem { tab("More", "ellipsis.circle.fill") }
+        }
+    }
+
+    /// Print themes use type-only tabs; the older themes keep icons.
+    @ViewBuilder private func tab(_ title: String, _ icon: String) -> some View {
+        if Typeface.isPrint {
+            Text(title.uppercased())
+        } else {
+            Label(title, systemImage: icon)
         }
     }
 }

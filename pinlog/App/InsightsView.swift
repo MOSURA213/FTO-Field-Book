@@ -95,6 +95,14 @@ struct SingleLevelChart: View {
     let compound: Compound
     let rangeDays: Int
 
+    private func printStat(_ label: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            MonoLabel(label)
+            Text(value).font(Typeface.display(32)).foregroundStyle(color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
         let data = store.data
         let c = compound
@@ -106,7 +114,30 @@ struct SingleLevelChart: View {
         let stats = LevelMath.stats(for: c, in: data)
         let labMarker = c.kind == .oil ? data.labs.filter { $0.marker == "Total T" && $0.date >= start } : []
 
+        let pr = Typeface.isPrint
+        let lineColor = pr ? Palette.cream : c.color
         VStack(alignment: .leading, spacing: 12) {
+            if pr {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        MonoLabel("in your system now")
+                        Text((stats?.current ?? 0).oneDecimal)
+                            .font(Typeface.display(110)).foregroundStyle(Palette.second)
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                        Text("\(c.unit.rawValue.uppercased()) ESTIMATED").font(Typeface.label(10)).tracking(1.2)
+                    }
+                    Spacer()
+                    VerticalJP(text: "血中濃度", size: 13)
+                }
+                if let s = stats, s.peak > 0 {
+                    HStack(alignment: .top, spacing: 0) {
+                        printStat("peak", s.peak.oneDecimal, Palette.second)
+                        printStat("low", s.trough.oneDecimal, Palette.second)
+                        printStat("swing", "\(Int(((s.peak - s.trough) / s.peak * 100).rounded()))%", Palette.accent)
+                    }
+                    .padding(.top, 8)
+                }
+            } else {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Active now (est.)").font(.caption).foregroundStyle(.secondary)
@@ -121,28 +152,39 @@ struct SingleLevelChart: View {
                     }
                 }
             }
+            }
 
             Chart {
                 ForEach(pts.filter { !$0.projected }) { p in
                     AreaMark(x: .value("Time", p.date), y: .value("Level", p.value))
-                        .foregroundStyle(.linearGradient(colors: [c.color.opacity(0.35), c.color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(pr
+                            ? AnyShapeStyle(Palette.second.opacity(0.55))
+                            : AnyShapeStyle(.linearGradient(colors: [c.color.opacity(0.35), c.color.opacity(0.02)], startPoint: .top, endPoint: .bottom)))
                     LineMark(x: .value("Time", p.date), y: .value("Level", p.value), series: .value("Part", "past"))
-                        .foregroundStyle(c.color).interpolationMethod(.monotone)
+                        .foregroundStyle(lineColor).interpolationMethod(.monotone)
+                        .lineStyle(StrokeStyle(lineWidth: pr ? 2.5 : 2))
                 }
                 ForEach(pts.filter(\.projected)) { p in
                     LineMark(x: .value("Time", p.date), y: .value("Level", p.value), series: .value("Part", "projected"))
-                        .foregroundStyle(c.color.opacity(0.6))
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .foregroundStyle(pr ? Palette.accent : c.color.opacity(0.6))
+                        .lineStyle(StrokeStyle(lineWidth: 2, dash: pr ? [1, 5] : [5, 4]))
                 }
-                ForEach(doses) { d in
-                    RuleMark(x: .value("Dose", d.date))
-                        .foregroundStyle(.white.opacity(0.08))
+                if !pr {
+                    ForEach(doses) { d in
+                        RuleMark(x: .value("Dose", d.date))
+                            .foregroundStyle(.white.opacity(0.08))
+                    }
+                    RuleMark(x: .value("Now", now))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                        .annotation(position: .top, alignment: .leading) { Text("now").font(.caption2).foregroundStyle(.secondary) }
+                } else if let cur = stats?.current {
+                    PointMark(x: .value("Now", now), y: .value("Level", cur))
+                        .foregroundStyle(Palette.accent).symbolSize(160)
+                        .annotation(position: .top) { Text("今").font(Typeface.jp(12)).foregroundStyle(Palette.accent) }
                 }
-                RuleMark(x: .value("Now", now))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
-                    .annotation(position: .top, alignment: .leading) { Text("now").font(.caption2).foregroundStyle(.secondary) }
             }
+            .chartYAxis(pr ? .hidden : .automatic)
             .chartYAxisLabel(c.unit.rawValue)
             .frame(height: 240)
 

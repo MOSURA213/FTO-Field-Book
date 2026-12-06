@@ -345,5 +345,7 @@ enum Palette {
     static var bad: Color { Color(hex: t.bad) }
     static var healing: Color { Color(hex: t.healing) }
     static var track: Color { Color(hex: t.track) }
+    static var second: Color { Color(hex: t.second) }
+    static var tint: Color { Color(hex: t.tint) }
     static let swatches = ["F2836B", "E8B04A", "F6E9D7", "D9573B", "7FB7C9", "9FC9A0", "C9A0DC", "FF8A5B", "B08D57", "7E8F82"]
 }
