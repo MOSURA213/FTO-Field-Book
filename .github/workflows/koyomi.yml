@@ -1,0 +1,121 @@
+name: Koyomi iOS
+
+# Every push compiles the app (no signing, no secrets needed).
+# A TestFlight upload runs when the commit message contains [testflight]
+# or when the workflow is started by hand, and only if the App Store Connect secrets exist.
+on:
+  push:
+    branches: [main]
+    paths: ['koyomi/**', '.github/workflows/koyomi.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      HAS_KEY: ${{ (secrets.ASC_PRIVATE_KEY != '' || secrets.ASC_KEY_P8 != '') && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && (secrets.APPLE_TEAM_ID != '' || secrets.TEAM_ID != '') }}
+      WANT_UPLOAD: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[testflight]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Unlock the licensed fonts
+        working-directory: koyomi
+        env:
+          KOYOMI_FONT_KEY: ${{ secrets.KOYOMI_FONT_KEY }}
+        run: |
+          if [ -z "$KOYOMI_FONT_KEY" ]; then echo "::warning::KOYOMI_FONT_KEY secret not set; building with system fonts in place of Taylor Penton"; exit 0; fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in fonts.enc -pass "pass:$KOYOMI_FONT_KEY" | tar xz -C Shared/Fonts
+          ls Shared/Fonts
+
+      - name: Generate Xcode project
+        working-directory: koyomi
+        run: xcodegen generate
+
+      - name: Compile for simulator (no signing)
+        working-directory: koyomi
+        run: |
+          set -o pipefail
+          xcodebuild -project Koyomi.xcodeproj -scheme Koyomi \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Archive and upload to TestFlight
+        if: env.HAS_KEY == 'true' && env.WANT_UPLOAD == 'true'
+        working-directory: koyomi
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY || secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || secrets.TEAM_ID }}
+        run: |
+          set -o pipefail
+          ASC_KEY_ID=$(printf '%s' "$ASC_KEY_ID" | tr -cd 'A-Za-z0-9')
+          ASC_ISSUER_ID=$(printf '%s' "$ASC_ISSUER_ID" | tr -cd 'A-Za-z0-9-')
+          APPLE_TEAM_ID=$(printf '%s' "$APPLE_TEAM_ID" | tr -cd 'A-Za-z0-9')
+          echo "Key ID ${#ASC_KEY_ID} chars (want 10) · Issuer ID ${#ASC_ISSUER_ID} chars (want 36) · Team ID ${#APPLE_TEAM_ID} chars (want 10)"
+          KEYDIR="$RUNNER_TEMP/keys"; mkdir -p "$KEYDIR"
+          KEYFILE="$KEYDIR/AuthKey_${ASC_KEY_ID}.p8"
+          # Rebuild the PEM whatever happened to it on paste (joined lines, literal \n, spaces, CRLF, missing header)
+          BODY=$(printf '%s' "$ASC_PRIVATE_KEY" | sed 's/\\n/ /g' | tr -d '\r' | sed -E 's/(BEGIN|END)[^A-Za-z0-9]*(EC[^A-Za-z0-9]*)?PRIVATE[^A-Za-z0-9]*KEY//g' | tr -cd 'A-Za-z0-9+/=')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEYFILE"
+          echo "Key body length: ${#BODY} (a valid App Store Connect key is 200)"
+          if ! openssl pkey -in "$KEYFILE" -noout 2>/dev/null; then echo "::error::ASC_PRIVATE_KEY is not a readable private key. Re-paste the full .p8 text."; rm -f "$KEYFILE"; exit 1; fi
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEYFILE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          # Each cloud build creates a development signing certificate and Apple caps how many can exist.
+          # Revoke old development certificates first (distribution certificates are left alone).
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || python3 -m pip install --quiet pyjwt cryptography
+          KEYFILE="$KEYFILE" ASC_KEY_ID="$ASC_KEY_ID" ASC_ISSUER_ID="$ASC_ISSUER_ID" python3 - <<'PY' || echo "::warning::Certificate cleanup skipped"
+          import os, time, json, urllib.request, jwt
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600, "aud": "appstoreconnect-v1"},
+                           open(os.environ["KEYFILE"]).read(), algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          H = {"Authorization": "Bearer " + tok}
+          url = "https://api.appstoreconnect.apple.com/v1/certificates?limit=200&filter[certificateType]=DEVELOPMENT,IOS_DEVELOPMENT"
+          certs = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=H)))["data"]
+          print(f"Development certificates: {len(certs)}")
+          for c in certs:
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/certificates/" + c["id"], headers=H, method="DELETE")
+              try:
+                  urllib.request.urlopen(req); print("Revoked", c["attributes"].get("name"), c["attributes"].get("expirationDate"))
+              except Exception as e:
+                  print("Could not revoke", c["id"], e)
+          PY
+          BUILD_NO=$(( 1000 + ${{ github.run_number }} ))
+          xcodebuild -project Koyomi.xcodeproj -scheme Koyomi -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Koyomi.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD_NO" \
+            "${AUTH[@]}" archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>testFlightInternalTestingOnly</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Koyomi.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            "${AUTH[@]}" 2>&1 | tee export.log | grep -E "error:|Upload succeeded|EXPORT (SUCCEEDED|FAILED)|Uploaded" || true
+          grep -q -E "EXPORT SUCCEEDED|Upload succeeded" export.log
+          echo "Uploaded build $BUILD_NO to App Store Connect"
+          rm -f "$KEYFILE"
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: koyomi-logs
+          path: koyomi/*.log
+          if-no-files-found: ignore

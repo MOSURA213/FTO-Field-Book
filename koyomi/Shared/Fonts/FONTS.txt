@@ -1,0 +1,2 @@
+Koyomi JP is Noto Sans CJK JP (c) Google/Adobe, SIL Open Font License 1.1, subset and renamed.
+The Taylor Penton fonts are licensed to the owner and are stored encrypted in this repository (koyomi/fonts.enc); they are decrypted during the build only.
