@@ -19,7 +19,6 @@ struct EveningView: View {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("EVENING").font(Face.head(66)).foregroundStyle(Ink.sumi)
-                        Caps("Two questions, then sleep")
                     }
                     Spacer()
                     VerticalKanji(text: "夜", size: 20)
@@ -30,7 +29,7 @@ struct EveningView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("一期一会").font(Face.jp(16))
                         Text("ICHIGO ICHIE").font(Face.label(10)).tracking(2)
-                        Text("This day happens once. What was worth keeping?").font(Face.text(17))
+                        Text("Worth keeping today?").font(Face.text(17))
                         TextField("One moment…", text: $moment, axis: .vertical)
                             .font(Face.text(18)).foregroundStyle(Ink.sumi)
                             .lineLimit(2...5)
@@ -44,7 +43,7 @@ struct EveningView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("改善").font(Face.jp(16))
                         Text("KAIZEN").font(Face.label(10)).tracking(2)
-                        Text("One thing to do 1% better tomorrow. You'll see it in the morning.").font(Face.text(17))
+                        Text("1% better tomorrow?").font(Face.text(17))
                         TextField("Write it here…", text: $kaizen, axis: .vertical)
                             .font(Face.text(18)).foregroundStyle(Ink.sumi)
                             .lineLimit(1...3)
@@ -126,7 +125,7 @@ struct SeasonView: View {
                 Text(ko.english.uppercased() + ".").font(Face.head(40)).foregroundStyle(Ink.sumi)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(ko.romaji).font(Face.text(18)).foregroundStyle(Ink.mute)
-                Text("Part of \(ko.sekki.kanji) \(ko.sekki.romaji), \(ko.sekki.english.lowercased()). \(left == 1 ? "Last day of this season." : "\(left) days left.")")
+                Text("\(ko.sekki.kanji) \(ko.sekki.english)   \(left == 1 ? "last day" : "\(left) days left")")
                     .font(Face.text(18)).foregroundStyle(Ink.sumi)
 
                 Caps("Next")

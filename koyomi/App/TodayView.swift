@@ -60,7 +60,7 @@ struct TodayView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 8) {
                                 Text("改善").font(Face.jp(11))
-                                Text("1% BETTER TODAY").font(Face.label(10)).tracking(1.6)
+                                Text("KAIZEN").font(Face.label(10)).tracking(1.6)
                             }
                             Text(kaizen).font(Face.text(18))
                         }
@@ -76,7 +76,7 @@ struct TodayView: View {
                     InkBlock(color: Ink.sumi) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("FOCUS").font(Face.label(10)).tracking(1.8)
-                            Text(log.focus.isEmpty ? "Tap to set the one thing for today" : log.focus)
+                            Text(log.focus.isEmpty ? "Set a focus" : log.focus)
                                 .font(Face.text(log.focus.isEmpty ? 16 : 20))
                                 .opacity(log.focus.isEmpty ? 0.7 : 1)
                         }
@@ -132,13 +132,13 @@ struct TodayView: View {
                     }
                     .frame(width: 120, height: 7)
                     .printed()
-                    Text(full > 0.8 ? "OVER 80%. LEAVE SOME ROOM" : "\(Int(full * 100))% FULL")
+                    Text("\(Int(full * 100))% FULL")
                         .font(Face.label(8)).tracking(1.2)
                         .foregroundStyle(full > 0.8 ? Ink.vermilion : Ink.mute)
                 }
             }
             if items.isEmpty {
-                Text("Nothing booked. A whole day of ma.").font(Face.text(16)).foregroundStyle(Ink.mute)
+                Text("Nothing booked.").font(Face.text(16)).foregroundStyle(Ink.mute)
             }
             ForEach(items) { e in
                 Button { editing = e } label: { ScheduleRow(entry: e) }
@@ -212,7 +212,7 @@ struct ScheduleRow: View {
                 Text("間").font(Face.jp(24)).foregroundStyle(Ink.mute)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("MA").font(Face.label(11)).tracking(2).foregroundStyle(Ink.mute)
-                    Text("\(timeRange) \(entry.note.isEmpty ? "left open on purpose" : entry.note)")
+                    Text(entry.note.isEmpty ? timeRange : "\(timeRange) \(entry.note)")
                         .font(Face.text(15)).foregroundStyle(Ink.mute)
                 }
                 Spacer()
@@ -240,7 +240,7 @@ struct ScheduleRow: View {
         guard let t = entry.time else { return "" }
         let end = t.addingTimeInterval(Double(entry.minutes) * 60)
         let f = Date.FormatStyle.dateTime.hour(.twoDigits(amPM: .omitted)).minute()
-        return "\(t.formatted(f)) to \(end.formatted(f)),"
+        return "\(t.formatted(f)) to \(end.formatted(f))"
     }
 }
 

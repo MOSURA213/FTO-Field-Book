@@ -27,8 +27,7 @@ struct HabitsView: View {
                                 Text("WABI-SABI").font(Face.label(9)).tracking(1.6)
                             }
                             Text("\(total) DAYS").font(Face.round(40))
-                            Text("kept this season, \(ko.sekki.english.lowercased())").font(Face.text(15))
-                            Text("A missed day leaves a gap, never a reset.").font(Face.text(13)).opacity(0.85)
+                            Text("this season").font(Face.text(15))
                         }
                         Spacer()
                         ZStack {
@@ -64,9 +63,6 @@ struct HabitsView: View {
 
                 AddButton(title: "+ HABIT") { draft = ""; naming = true }
 
-                Text("SHU HA RI: LEARN THE FORM, BEND IT, LEAVE IT.")
-                    .font(Face.label(9)).tracking(1.2).foregroundStyle(Ink.mute)
-                    .padding(.top, 8)
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 24)
@@ -100,7 +96,7 @@ struct HabitRow: View {
                     Text(stage.kanji).font(Face.jp(12)).foregroundStyle(Ink.paper)
                         .frame(width: 22, height: 22)
                         .background { Circle().fill(color).printed() }
-                    Text("\(stage.romaji)  \(stage.meaning)  ·  \(habit.days.count)").font(Face.label(9)).tracking(1).foregroundStyle(Ink.mute)
+                    Text("\(stage.romaji)  ·  \(habit.days.count)").font(Face.label(9)).tracking(1).foregroundStyle(Ink.mute)
                 }
             }
             Spacer()
